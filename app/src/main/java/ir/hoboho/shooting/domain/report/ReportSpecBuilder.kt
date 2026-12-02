@@ -76,6 +76,18 @@ object ReportSpecBuilder {
             )
         }
 
+    /** PDF tables must never render without a body row, even when the source collection is empty. */
+    private fun nonEmptyRows(rows: List<List<String>>, columnCount: Int): List<List<String>> =
+        rows.ifEmpty {
+            listOf(List(columnCount) { NumberFormatter.EM_DASH }.toMutableList().apply {
+                this[0] = "موردی ثبت نشده"
+            })
+        }.map { row -> row.map { value -> value.ifBlank { NumberFormatter.EM_DASH } } }
+
+    private fun nonEmptyInfoRows(rows: List<Pair<String, String>>): List<Pair<String, String>> =
+        rows.ifEmpty { listOf("اطلاعات" to "موردی ثبت نشده") }
+            .map { (label, value) -> label to value.ifBlank { NumberFormatter.EM_DASH } }
+
     private fun cableTable(rows: List<List<String>>): PdfBlock.Table = PdfBlock.Table(
         columns = listOf(
             PdfColumn(ReportText.CABLE, 1.6f),
@@ -89,7 +101,7 @@ object ReportSpecBuilder {
             ReportText.OPERATION_COUNT,
             ReportText.LENGTH,
         ),
-        rows = rows,
+        rows = nonEmptyRows(rows, 4),
         caption = ReportText.CABLE_BREAKDOWN,
         aligns = listOf(PdfAlign.START, PdfAlign.CENTER, PdfAlign.CENTER, PdfAlign.CENTER),
     )
@@ -124,17 +136,17 @@ object ReportSpecBuilder {
             subtitle = "${workday.projectName} — ${DateFormatter.format(workday.dateEpochDay)}",
             headerLines = operatorHeader(operatorName),
             blocks = buildList {
-                add(PdfBlock.KeyValueList(info))
+                add(PdfBlock.KeyValueList(nonEmptyInfoRows(info)))
                 add(PdfBlock.Divider())
                 // The daily summary still focuses on the total length; cable
                 // breakdown is a separate, explicitly labelled table.
                 add(
                     PdfBlock.KeyValueList(
-                        listOf(ReportText.DAILY_TOTAL to meters(workday.totalLengthMeters)),
+                        nonEmptyInfoRows(listOf(ReportText.DAILY_TOTAL to meters(workday.totalLengthMeters))),
                         emphasisedLabels = setOf(ReportText.DAILY_TOTAL),
                     ),
                 )
-                if (cableRows.isNotEmpty()) add(cableTable(cableRows))
+                add(cableTable(cableRows))
                 add(PdfBlock.Paragraph(ReportText.OPERATIONS, style = PdfTextStyle.SectionHeader))
                 add(
                     PdfBlock.Table(
@@ -151,7 +163,7 @@ object ReportSpecBuilder {
                             ReportText.ROW, ReportText.START_POINT, ReportText.START_METER,
                             ReportText.END_POINT, ReportText.END_METER, ReportText.CABLE, ReportText.LENGTH,
                         ),
-                        rows = rows,
+                        rows = nonEmptyRows(rows, 7),
                         aligns = List(7) { PdfAlign.CENTER },
                     ),
                 )
@@ -181,11 +193,11 @@ object ReportSpecBuilder {
             blocks = buildList {
                 add(
                     PdfBlock.KeyValueList(
-                        listOf(
+                        nonEmptyInfoRows(listOf(
                             ReportText.RANGE to DateFormatter.formatRange(report.range),
                             ReportText.PROJECT to (report.projectFilterName ?: ReportText.ALL_PROJECTS),
                             ReportText.PERIOD_TOTAL to meters(report.totalLengthMeters),
-                        ),
+                        )),
                         emphasisedLabels = setOf(ReportText.PERIOD_TOTAL),
                     ),
                 )
@@ -193,7 +205,7 @@ object ReportSpecBuilder {
                     PdfBlock.Table(
                         columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.LENGTH, 1f)),
                         header = listOf(ReportText.DATE, ReportText.LENGTH),
-                        rows = dailyRows,
+                        rows = nonEmptyRows(dailyRows, 2),
                         caption = ReportText.DAILY_BREAKDOWN,
                         aligns = listOf(PdfAlign.START, PdfAlign.CENTER),
                     ),
@@ -202,17 +214,17 @@ object ReportSpecBuilder {
                     PdfBlock.Table(
                         columns = listOf(PdfColumn(ReportText.PROJECT, 1.6f), PdfColumn(ReportText.LENGTH, 1f)),
                         header = listOf(ReportText.PROJECT, ReportText.LENGTH),
-                        rows = projectRows,
+                        rows = nonEmptyRows(projectRows, 2),
                         caption = ReportText.PROJECT_BREAKDOWN,
                         aligns = listOf(PdfAlign.START, PdfAlign.CENTER),
                     ),
                 )
-                if (cableRows.isNotEmpty()) add(cableTable(cableRows))
+                add(cableTable(cableRows))
                 add(PdfBlock.Paragraph(ReportText.EXPENSE_SUMMARY, style = PdfTextStyle.SectionHeader))
                 // Money is a separate block, never combined with length values.
                 add(
                     PdfBlock.KeyValueList(
-                        listOf(ReportText.TOTAL_EXPENSES to money(report.totalExpensesToman, currencyUnit)),
+                        nonEmptyInfoRows(listOf(ReportText.TOTAL_EXPENSES to money(report.totalExpensesToman, currencyUnit))),
                     ),
                 )
                 add(PdfBlock.Paragraph(ReportText.LENGTH_NOTE, style = PdfTextStyle.Small))
@@ -249,12 +261,12 @@ object ReportSpecBuilder {
             subtitle = "${project.name} — ${DateFormatter.formatRange(range)}",
             headerLines = operatorHeader(operatorName),
             blocks = buildList {
-                add(PdfBlock.KeyValueList(listOf(
+                add(PdfBlock.KeyValueList(nonEmptyInfoRows(listOf(
                     ReportText.PROJECT to project.name,
                     ReportText.EMPLOYER to (project.employer.ifBlank { first?.employer ?: NumberFormatter.EM_DASH }),
                     ReportText.SUPERVISOR to (project.supervisor.ifBlank { first?.supervisor ?: NumberFormatter.EM_DASH }),
                     ReportText.RANGE to DateFormatter.formatRange(range),
-                )))
+                ))))
                 add(PdfBlock.Table(
                     columns = listOf(
                         PdfColumn(ReportText.DATE, 1f),
@@ -267,7 +279,7 @@ object ReportSpecBuilder {
                         PdfColumn(ReportText.LENGTH, 0.75f),
                     ),
                     header = listOf(ReportText.DATE, ReportText.WORK_AREA, ReportText.START_POINT, ReportText.START_METER, ReportText.END_POINT, ReportText.END_METER, ReportText.CABLE, ReportText.LENGTH),
-                    rows = rows,
+                    rows = nonEmptyRows(rows, 8),
                     caption = ReportText.OPERATIONS,
                     aligns = List(8) { PdfAlign.CENTER },
                 ))
@@ -313,12 +325,12 @@ object ReportSpecBuilder {
             headerLines = preparerHeader(operatorName) + "شماره گزارش: FIN-${range.startEpochDay}-${range.endEpochDay}",
             blocks = listOf(
                 PdfBlock.KeyValueList(
-                    buildList {
+                    nonEmptyInfoRows(buildList {
                         add("جمع هزینه‌ها" to money(totalApproved, currencyUnit))
                         add("تنخواه دریافتی" to money(received, currencyUnit))
                         add("برگشت هزینه‌ها" to money(reversedTotal, currencyUnit))
                         if (!projectScoped) add("خالص گردش مالی دفترکل" to money(net, currencyUnit))
-                    },
+                    }),
                     emphasisedLabels = setOf("خالص گردش مالی دفترکل"),
                 ),
                 PdfBlock.Table(
@@ -331,21 +343,21 @@ object ReportSpecBuilder {
                         PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1.1f),
                     ),
                     header = listOf(ReportText.ROW, ReportText.DATE, ReportText.CATEGORY, ReportText.DESCRIPTION, ReportText.PROJECT, "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = expenseRows,
+                    rows = nonEmptyRows(expenseRows, 6),
                     caption = "لیست هزینه‌ها",
                     aligns = List(6) { PdfAlign.CENTER },
                 ),
                 PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.RECEIPT, 1.2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f), PdfColumn(ReportText.NOTES, 2f)),
                     header = listOf(ReportText.DATE, ReportText.RECEIPT, "${ReportText.AMOUNT} (${currencyUnit.label})", ReportText.NOTES),
-                    rows = receiptRows,
+                    rows = nonEmptyRows(receiptRows, 4),
                     caption = "لیست دریافتی‌ها",
                     aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER, PdfAlign.START),
                 ),
                 PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.DESCRIPTION, 2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.DATE, ReportText.DESCRIPTION, "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) },
+                    rows = nonEmptyRows(reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) }, 3),
                     caption = "برگشت هزینه‌ها",
                     aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER),
                 ),
@@ -382,7 +394,7 @@ object ReportSpecBuilder {
             subtitle = DateFormatter.formatRange(range),
             headerLines = preparerHeader(operatorName) + "شماره گزارش: FIN-${range.startEpochDay}-${range.endEpochDay}",
             blocks = buildList {
-                add(PdfBlock.KeyValueList(buildList {
+                add(PdfBlock.KeyValueList(nonEmptyInfoRows(buildList {
                     add("جمع هزینه‌ها" to money(totalApproved, currencyUnit))
                     add("تنخواه دریافتی" to money(totalReceived, currencyUnit))
                     add("برگشت هزینه‌ها" to money(reversedTotal, currencyUnit))
@@ -390,22 +402,22 @@ object ReportSpecBuilder {
                         add("مانده خالص دوره" to money(balance, currencyUnit))
                         add("کسری دوره" to money((-balance).coerceAtLeast(0L), currencyUnit))
                     }
-                }, emphasisedLabels = setOf("مانده خالص دوره", "کسری دوره")))
+                }), emphasisedLabels = setOf("مانده خالص دوره", "کسری دوره")))
                 add(PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.DESCRIPTION, 2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.DATE, ReportText.DESCRIPTION, "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) },
+                    rows = nonEmptyRows(reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) }, 3),
                     caption = "برگشت هزینه‌ها",
                 ))
                 add(PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.CATEGORY, 1.5f), PdfColumn("تعداد", 0.7f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.CATEGORY, "تعداد", "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = categoryRows, caption = "هزینه‌ها به تفکیک دسته‌بندی",
+                    rows = nonEmptyRows(categoryRows, 3), caption = "هزینه‌ها به تفکیک دسته‌بندی",
                 ))
                 add(PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.PROJECT, 1.5f), PdfColumn("تعداد", 0.7f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.PROJECT, "تعداد", "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = projectRows, caption = "هزینه‌ها به تفکیک پروژه",
+                    rows = nonEmptyRows(projectRows, 3), caption = "هزینه‌ها به تفکیک پروژه",
                 ))
                 add(PdfBlock.SignatureBlock(preparerName = operatorName))
             },
