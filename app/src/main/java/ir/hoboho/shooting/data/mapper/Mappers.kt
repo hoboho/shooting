@@ -23,6 +23,7 @@ import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
 
 // ------------------------------------------------------------------ projects
@@ -188,6 +189,7 @@ object SettingKeys {
     const val DEFAULT_PROJECT_ID = "default_project_id"
     const val LAST_BACKUP_EPOCH_MILLI = "last_backup_epoch_milli"
     const val OPERATOR_NAME = "operator_name"
+    const val CURRENCY_UNIT = "currency_unit"
 }
 
 fun List<AppSettingEntity>.toDomain(): AppSettings {
@@ -198,6 +200,8 @@ fun List<AppSettingEntity>.toDomain(): AppSettings {
         defaultProjectId = map[SettingKeys.DEFAULT_PROJECT_ID]?.toLongOrNull(),
         lastBackupEpochMilli = map[SettingKeys.LAST_BACKUP_EPOCH_MILLI]?.toLongOrNull() ?: 0L,
         operatorName = map[SettingKeys.OPERATOR_NAME].orEmpty(),
+        currencyUnit = runCatching { CurrencyUnit.valueOf(map[SettingKeys.CURRENCY_UNIT] ?: CurrencyUnit.TOMAN.name) }
+            .getOrDefault(CurrencyUnit.TOMAN),
     )
 }
 
@@ -206,4 +210,5 @@ fun AppSettings.toEntities(): List<AppSettingEntity> = listOf(
     AppSettingEntity(SettingKeys.DEFAULT_PROJECT_ID, defaultProjectId?.toString() ?: ""),
     AppSettingEntity(SettingKeys.LAST_BACKUP_EPOCH_MILLI, lastBackupEpochMilli.toString()),
     AppSettingEntity(SettingKeys.OPERATOR_NAME, operatorName),
+    AppSettingEntity(SettingKeys.CURRENCY_UNIT, currencyUnit.name),
 )

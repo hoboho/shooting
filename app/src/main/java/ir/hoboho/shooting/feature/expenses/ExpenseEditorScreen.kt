@@ -39,7 +39,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.core.format.DateFormatter
-import ir.hoboho.shooting.core.format.NumberFormatter
+import ir.hoboho.shooting.core.format.LocalCurrencyUnit
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
 import ir.hoboho.shooting.ui.components.ButtonLevel
@@ -66,17 +66,18 @@ fun ExpenseEditorScreen(
     viewModel: ExpenseEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currencyUnit = LocalCurrencyUnit.current
     val snackbar = remember { SnackbarHostState() }
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val savedText = stringResource(R.string.msg_expense_saved)
     val notSetText = stringResource(R.string.value_not_set)
 
     LaunchedEffect(expenseId) { viewModel.load(expenseId) }
+    LaunchedEffect(currencyUnit) { viewModel.setCurrencyUnit(currencyUnit) }
     LaunchedEffect(state.saved) {
         if (state.saved) {
-            snackbar.showSnackbar(savedText)
             viewModel.consumeSaved()
+            onDone()
         }
     }
     LaunchedEffect(state.deleted) { if (state.deleted) onDone() }
@@ -137,7 +138,7 @@ fun ExpenseEditorScreen(
                     value = state.amount,
                     onValueChange = viewModel::setAmount,
                     label = stringResource(R.string.label_amount),
-                    suffix = stringResource(R.string.toman),
+                    suffix = currencyUnit.label,
                     isError = state.error != null,
                 )
                 ShootingTextField(state.description, viewModel::setDescription,
@@ -169,6 +170,8 @@ fun ExpenseEditorScreen(
             ShootingButton(
                 text = stringResource(R.string.action_save),
                 onClick = viewModel::save,
+                loading = state.saving,
+                enabled = !state.saving,
             )
             if (expenseId != 0L) {
                 ShootingButton(

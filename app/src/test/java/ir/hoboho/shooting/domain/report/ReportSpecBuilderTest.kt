@@ -4,6 +4,7 @@ import ir.hoboho.shooting.core.date.DateRange
 import ir.hoboho.shooting.core.pdf.PdfBlock
 import ir.hoboho.shooting.domain.PeriodAggregator
 import ir.hoboho.shooting.domain.model.CableType
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
@@ -143,6 +144,11 @@ class ReportSpecBuilderTest {
         val kvLabels = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
         assertTrue(kvLabels.any { it.first == ReportText.PERIOD_TOTAL && it.second.contains("۵۲۰") })
         assertTrue(kvLabels.none { it.first == ReportText.TOTAL_OUTSTANDING })
+
+        val rialSpec = ReportSpecBuilder.period(report, currencyUnit = CurrencyUnit.RIAL)
+        val rialExpense = rialSpec.blocks.filterIsInstance<PdfBlock.KeyValueList>()
+            .flatMap { it.entries }.single { it.first == ReportText.TOTAL_EXPENSES }
+        assertEquals("۱۰٬۰۰۰٬۰۰۰ ریال", rialExpense.second)
     }
 
     @Test
@@ -171,6 +177,29 @@ class ReportSpecBuilderTest {
         assertTrue(labels.contains("مجموع برگشتی‌ها"))
         assertTrue(labels.contains("خالص گردش مالی دفترکل"))
         assertTrue(labels.none { it.contains("تسویه") || it.contains("تخصیص") || it.contains("مانده") })
+    }
+
+    @Test
+    fun financialPdfUsesSelectedCurrencyForValuesAndColumnLabels() {
+        val expense = Expense(
+            dateEpochDay = 20_759L, categoryId = 1L, categoryName = "سوخت خودرو",
+            amountToman = 1_000_000L, description = "بنزین", companyApproved = true,
+        )
+        val range = DateRange(20_759L, 20_760L)
+        val spec = ReportSpecBuilder.expenses(
+            listOf(ExpenseReportRow(expense)), range, currencyUnit = CurrencyUnit.RIAL,
+        )
+        val entries = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
+        assertTrue(entries.any { it.second == "۱۰٬۰۰۰٬۰۰۰ ریال" })
+        val expenseTable = spec.blocks.filterIsInstance<PdfBlock.Table>().first()
+        assertTrue(expenseTable.header.last().contains("ریال"))
+        assertEquals("۱۰٬۰۰۰٬۰۰۰", expenseTable.rows.single().last())
+
+        val summary = ReportSpecBuilder.expensesExecutiveSummary(
+            listOf(ExpenseReportRow(expense)), emptyList(), range, currencyUnit = CurrencyUnit.RIAL,
+        )
+        val summaryEntries = summary.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
+        assertTrue(summaryEntries.any { it.second == "۱۰٬۰۰۰٬۰۰۰ ریال" })
     }
 
     @Test

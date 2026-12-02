@@ -8,7 +8,7 @@ class BackupCodecTest {
 
     private fun sample() = BackupPayload(
         exportedAtEpochMilli = 1_700_000_000_000L,
-        settings = SettingsDto(themeMode = "DARK"),
+        settings = SettingsDto(themeMode = "DARK", operatorName = "اپراتور نمونه", currencyUnit = "RIAL"),
         projects = listOf(ProjectDto("p-1", "پروژه \"الف\"", "منطقه ۳\nغرب", "کارفرما",
             "سرپرست", "توضیح", true, 1L, 2L)),
         workdays = listOf(WorkdayDto("w-1", "p-1", 20_759L, "منطقه", "کارفرما",
@@ -30,6 +30,8 @@ class BackupCodecTest {
         val payload = (result as BackupReadResult.Success).payload
         assertEquals(BackupCodec.FORMAT_VERSION, payload.formatVersion)
         assertEquals("DARK", payload.settings.themeMode)
+        assertEquals("اپراتور نمونه", payload.settings.operatorName)
+        assertEquals("RIAL", payload.settings.currencyUnit)
         assertEquals(1, payload.projects.size)
         assertEquals("پروژه \"الف\"", payload.projects.single().name)
         assertEquals("منطقه ۳\nغرب", payload.projects.single().workArea)
@@ -43,6 +45,23 @@ class BackupCodecTest {
     fun tamperedPayload_isRejectedByChecksum() {
         val text = BackupCodec.encode(sample()).replace("پروژه \\\"الف\\\"", "پروژه تغییرکرده")
         assertTrue(BackupCodec.decode(text) is BackupReadResult.ChecksumMismatch)
+    }
+
+    @Test
+    fun legacySettingsWithoutOperatorAndCurrency_defaultSafely() {
+        val encoded = BackupCodec.encode(sample())
+        val root = SimpleJson.parse(encoded).asObj()!!
+        val payload = root.field("payload").asObj()!!
+        val settings = payload.field("settings").asObj()!!
+        val legacySettings = JsonValue.Obj(settings.values - "operatorName" - "currencyUnit")
+        val legacyPayload = JsonValue.Obj(payload.values + ("settings" to legacySettings))
+        val legacyRoot = JsonValue.Obj(root.values + mapOf(
+            "payload" to legacyPayload,
+            "sha256" to JsonValue.Str(BackupCodec.sha256Hex(SimpleJson.stringify(legacyPayload))),
+        ))
+        val decoded = BackupCodec.decode(SimpleJson.stringify(legacyRoot)) as BackupReadResult.Success
+        assertEquals("", decoded.payload.settings.operatorName)
+        assertEquals("TOMAN", decoded.payload.settings.currencyUnit)
     }
 
     @Test

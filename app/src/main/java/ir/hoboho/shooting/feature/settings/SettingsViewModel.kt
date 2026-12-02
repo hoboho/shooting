@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +27,7 @@ class SettingsViewModel @Inject constructor(
     val updateState: StateFlow<AppUpdateState> = _updateState.asStateFlow()
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { repository.setThemeMode(mode) }
+    fun setCurrencyUnit(unit: CurrencyUnit) = viewModelScope.launch { repository.setCurrencyUnit(unit) }
     fun setOperatorName(value: String) = viewModelScope.launch { repository.setOperatorName(value) }
 
     fun checkForUpdates() {

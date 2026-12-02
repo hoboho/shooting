@@ -177,7 +177,8 @@ class ReportsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             try {
-                val spec = ReportSpecBuilder.period(report, settingsRepository.getSettings().operatorName)
+                val settings = settingsRepository.getSettings()
+                val spec = ReportSpecBuilder.period(report, settings.operatorName, settings.currencyUnit)
                 val name = "period-${DateFormatter.format(report.range.startEpochDay, false).replace('/', '-')}.pdf"
                 val file = withContext(Dispatchers.IO) { writer.writePdf(spec, name) }
                 val saved = persistPdf(file, name)
@@ -219,7 +220,12 @@ class ReportsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             try {
-                val spec = ReportSpecBuilder.expenses(rows, _state.value.range, _state.value.companyPayments, _state.value.projectFilter != null, cashLedger.value, settingsRepository.getSettings().operatorName)
+                val settings = settingsRepository.getSettings()
+                val spec = ReportSpecBuilder.expenses(
+                    rows, _state.value.range, _state.value.companyPayments,
+                    _state.value.projectFilter != null, cashLedger.value,
+                    settings.operatorName, settings.currencyUnit,
+                )
                 val name = "expenses-${DateFormatter.format(_state.value.range.startEpochDay, false).replace('/', '-')}.pdf"
                 val file = withContext(Dispatchers.IO) { writer.writePdf(spec, name) }
                 val saved = persistPdf(file, name)
@@ -239,8 +245,11 @@ class ReportsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             try {
+                val settings = settingsRepository.getSettings()
                 val spec = ReportSpecBuilder.expensesExecutiveSummary(
-                    current.expenseRows, current.companyPayments, current.range, current.projectFilter != null, cashLedger.value, settingsRepository.getSettings().operatorName,
+                    current.expenseRows, current.companyPayments, current.range,
+                    current.projectFilter != null, cashLedger.value,
+                    settings.operatorName, settings.currencyUnit,
                 )
                 val name = "financial-summary-${DateFormatter.format(current.range.startEpochDay, false).replace('/', '-')}.pdf"
                 val file = withContext(Dispatchers.IO) { writer.writePdf(spec, name) }

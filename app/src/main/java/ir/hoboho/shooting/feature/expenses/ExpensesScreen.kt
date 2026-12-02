@@ -53,6 +53,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
+import ir.hoboho.shooting.core.format.LocalCurrencyUnit
+import ir.hoboho.shooting.ui.components.ShootingNumberField
 import ir.hoboho.shooting.core.date.JalaliCalendar
 import ir.hoboho.shooting.ui.components.ClickableField
 import ir.hoboho.shooting.ui.components.JalaliDatePickerDialog
@@ -69,6 +71,7 @@ fun ExpensesScreen(
     onEditExpense: (Long) -> Unit,
     viewModel: ExpensesViewModel = hiltViewModel(),
 ) {
+    val currencyUnit = LocalCurrencyUnit.current
     val expenses by viewModel.expenses.collectAsStateWithLifecycle()
     val overview by viewModel.overview.collectAsStateWithLifecycle()
     val companyPayments by viewModel.companyPayments.collectAsStateWithLifecycle()
@@ -76,6 +79,7 @@ fun ExpensesScreen(
     val cashLedger by viewModel.cashLedger.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val paymentSaving by viewModel.paymentSaving.collectAsStateWithLifecycle()
+    val paymentSaved by viewModel.paymentSaved.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<Long?>(null) }
     var showPaymentDialog by remember { mutableStateOf(false) }
@@ -93,18 +97,27 @@ fun ExpensesScreen(
     var cashLedgerExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(error) { error?.let { snackbar.showSnackbar(it); viewModel.consumeError() } }
+    LaunchedEffect(paymentSaved) {
+        if (paymentSaved) {
+            showPaymentDialog = false
+            selectedCompanyPayment = null
+            paymentAmount = ""
+            paymentReceiptReference = ""
+            paymentDateEpochDay = JalaliCalendar.todayEpochDay()
+            viewModel.consumePaymentSaved()
+        }
+    }
     if (showPaymentDialog) {
         AlertDialog(
             onDismissRequest = { showPaymentDialog = false },
             title = { Text(stringResource(R.string.expense_company_payment)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
+                    ShootingNumberField(
                         value = paymentAmount,
                         onValueChange = { paymentAmount = it },
-                        label = { Text(stringResource(R.string.label_amount)) },
-                        suffix = { Text(stringResource(R.string.toman)) },
-                        singleLine = true,
+                        label = stringResource(R.string.label_amount),
+                        suffix = currencyUnit.label,
                     )
                     ClickableField(
                         label = stringResource(R.string.label_date),
@@ -122,10 +135,6 @@ fun ExpensesScreen(
             confirmButton = {
                 TextButton(enabled = !paymentSaving, onClick = {
                     viewModel.allocateCompanyPayment(paymentAmount, paymentDateEpochDay, paymentReceiptReference)
-                    paymentAmount = ""
-                    paymentReceiptReference = ""
-                    paymentDateEpochDay = JalaliCalendar.todayEpochDay()
-                    showPaymentDialog = false
                 }) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = {
@@ -148,12 +157,11 @@ fun ExpensesScreen(
             title = { Text("ویرایش دریافتی شرکت") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
+                    ShootingNumberField(
                         value = editPaymentAmount,
                         onValueChange = { editPaymentAmount = it },
-                        label = { Text(stringResource(R.string.label_amount)) },
-                        suffix = { Text(stringResource(R.string.toman)) },
-                        singleLine = true,
+                        label = stringResource(R.string.label_amount),
+                        suffix = currencyUnit.label,
                     )
                     ClickableField(
                         label = stringResource(R.string.label_date),
@@ -176,7 +184,6 @@ fun ExpensesScreen(
                             receiptReference = editPaymentReceipt.trim(),
                         ), editPaymentAmount)
                     }
-                    selectedCompanyPayment = null
                 }) { Text("ذخیره تغییرات") }
             },
             dismissButton = {
@@ -255,15 +262,13 @@ fun ExpensesScreen(
                     subtitle = "نمای کلی وضعیت مالی پروژه",
                 ) {
                     StatRow(stringResource(R.string.label_total_expenses),
-                        NumberFormatter.formatToman(overview.totalExpensesToman))
+                        NumberFormatter.formatMoney(overview.totalExpensesToman, currencyUnit))
                     CompanyIncomeRow(
                         label = stringResource(R.string.label_total_company_payments),
-                        value = NumberFormatter.formatToman(totalReceived),
+                        value = NumberFormatter.formatMoney(totalReceived, currencyUnit),
                     )
                     StatRow("موجودی صندوق پروژه",
-                        NumberFormatter.formatToman(cashPosition.cashboxBalanceToman), emphasised = true)
-                    StatRow("خالص گردش مالی",
-                        NumberFormatter.formatToman(cashPosition.cashboxBalanceToman), emphasised = true)
+                        NumberFormatter.formatMoney(cashPosition.cashboxBalanceToman, currencyUnit), emphasised = true)
                 }
             }
             if (companyPayments.isNotEmpty()) {
@@ -287,7 +292,7 @@ fun ExpensesScreen(
                                     Surface(
                                         modifier = Modifier.fillMaxWidth().clickable {
                                             selectedCompanyPayment = payment
-                                            editPaymentAmount = payment.amountToman.toString()
+                                            editPaymentAmount = NumberFormatter.amountInputValue(payment.amountToman, currencyUnit).orEmpty()
                                             editPaymentDateEpochDay = payment.dateEpochDay
                                             editPaymentReceipt = payment.receiptReference
                                         },
@@ -317,7 +322,7 @@ fun ExpensesScreen(
                                                 }
                                             }
                                             Text(
-                                                NumberFormatter.formatToman(payment.amountToman),
+                                                NumberFormatter.formatMoney(payment.amountToman, currencyUnit),
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (isSystemInDarkTheme()) Color(0xFF69F0AE) else Color(0xFF00A844),
@@ -370,7 +375,7 @@ fun ExpensesScreen(
                                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                                 )
                                                 Text(
-                                                    "+${NumberFormatter.formatToman(entry.amountToman)}",
+                                                    "+${NumberFormatter.formatMoney(entry.amountToman, currencyUnit)}",
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = incomeColor,
@@ -380,7 +385,7 @@ fun ExpensesScreen(
                                     } else {
                                         StatRow(
                                             label = "${DateFormatter.format(entry.dateEpochDay)} — ${entry.description.ifBlank { entry.originType }}",
-                                            value = (if (entry.amountToman > 0L) "+" else "") + NumberFormatter.formatToman(entry.amountToman),
+                                            value = (if (entry.amountToman > 0L) "+" else "") + NumberFormatter.formatMoney(entry.amountToman, currencyUnit),
                                         )
                                     }
                                 }
@@ -413,7 +418,7 @@ fun ExpensesScreen(
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                NumberFormatter.formatToman(expense.amountToman),
+                                NumberFormatter.formatMoney(expense.amountToman, currencyUnit),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -430,7 +435,7 @@ fun ExpensesScreen(
                     AnimatedVisibility(visible = expanded) {
                         Column {
                             StatRow(stringResource(R.string.expense_amount),
-                                NumberFormatter.formatToman(expense.amountToman))
+                                NumberFormatter.formatMoney(expense.amountToman, currencyUnit))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { onEditExpense(expense.id) }) {
                                     Text(stringResource(R.string.action_edit))

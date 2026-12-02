@@ -29,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.ui.components.ButtonLevel
 import ir.hoboho.shooting.ui.components.ChoiceChips
 import ir.hoboho.shooting.ui.components.SectionCard
@@ -87,6 +88,21 @@ fun SettingsScreen(
                                 },
                             )
                         },
+                    )
+                }
+            }
+            item {
+                SectionCard(title = "واحد پول", icon = Icons.Filled.Payments) {
+                    Text(
+                        "مبالغ در اطلاعات برنامه بر اساس تومان ذخیره می‌شوند؛ این گزینه فقط واحد نمایش و ورود مبلغ را تغییر می‌دهد.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ChoiceChips(
+                        options = CurrencyUnit.entries,
+                        selected = settings.currencyUnit,
+                        onSelected = viewModel::setCurrencyUnit,
+                        labelOf = { it.label },
                     )
                 }
             }

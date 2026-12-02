@@ -1,6 +1,7 @@
 package ir.hoboho.shooting.core.format
 
 import kotlin.math.abs
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 
 /**
  * Money and length presentation.
@@ -27,8 +28,46 @@ object NumberFormatter {
     fun formatPersian(value: Long): String =
         PersianDigits.toPersian(formatPlain(value).replace(',', '٬'))
 
-    /** "۱٬۸۰۰٬۰۰۰ تومان" */
-    fun formatToman(amountToman: Long): String = "${formatPersian(amountToman)} $TOMAN"
+    /** Converts a stored Toman amount to the selected display unit without rounding. */
+    fun toDisplayAmount(amountToman: Long, unit: CurrencyUnit): Long? = when (unit) {
+        CurrencyUnit.TOMAN -> amountToman
+        CurrencyUnit.RIAL -> runCatching { Math.multiplyExact(amountToman, 10L) }.getOrNull()
+    }
+
+    /** Raw digits for a money input field, expressed in the selected unit. */
+    fun amountInputValue(amountToman: Long, unit: CurrencyUnit): String? =
+        toDisplayAmount(amountToman, unit)?.toString()
+
+    /** Parses an input amount in the selected unit into the Toman storage unit. */
+    fun parseAmountToToman(input: String, unit: CurrencyUnit): Long? {
+        val entered = parseToman(input) ?: return null
+        return when (unit) {
+            CurrencyUnit.TOMAN -> entered
+            CurrencyUnit.RIAL -> if (entered % 10L == 0L) entered / 10L else null
+        }
+    }
+
+    /** Formats the numeric part in the selected unit, retaining Persian grouping (U+066C). */
+    fun formatMoneyValue(amountToman: Long, unit: CurrencyUnit): String =
+        toDisplayAmount(amountToman, unit)?.let(::formatPersian) ?: EM_DASH
+
+    /** "۱٬۸۰۰٬۰۰۰ تومان" or "۱۸٬۰۰۰٬۰۰۰ ریال". */
+    fun formatMoney(amountToman: Long, unit: CurrencyUnit): String =
+        "${formatMoneyValue(amountToman, unit)} ${unit.label}"
+
+    /** Backward-compatible Toman formatter for non-UI legacy callers. */
+    fun formatToman(amountToman: Long): String = formatMoney(amountToman, CurrencyUnit.TOMAN)
+
+    /** Converts an in-progress field value between units only when exact. */
+    fun convertAmountInput(input: String, from: CurrencyUnit, to: CurrencyUnit): String? {
+        if (input.isBlank()) return ""
+        val value = parseToman(input) ?: return null
+        if (from == to) return value.toString()
+        return when (from) {
+            CurrencyUnit.TOMAN -> runCatching { Math.multiplyExact(value, 10L).toString() }.getOrNull()
+            CurrencyUnit.RIAL -> if (value % 10L == 0L) (value / 10L).toString() else null
+        }
+    }
 
     /** "۵۲۰ متر" */
     fun formatMeters(meters: Int): String = "${formatPersian(meters.toLong())} $METER"

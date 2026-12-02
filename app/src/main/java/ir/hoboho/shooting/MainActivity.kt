@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
+import ir.hoboho.shooting.core.format.LocalCurrencyUnit
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -35,11 +37,13 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
             ShootingTheme(darkTheme = darkTheme) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                ) {
-                    ShootingApp()
+                CompositionLocalProvider(LocalCurrencyUnit provides settings.currencyUnit) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                    ) {
+                        ShootingApp()
+                    }
                 }
             }
         }

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 
 class NumberFormatterExtraTest {
 
@@ -31,6 +32,17 @@ class NumberFormatterExtraTest {
         assertNull(NumberFormatter.parseToman("۱۲٫۵"))
         assertNull(NumberFormatter.parseToman("12abc"))
         assertNull(NumberFormatter.parseNonNegativeInt("12.5"))
+    }
+
+    @Test
+    fun selectedCurrencyConvertsExactlyAndKeepsPersianGrouping() {
+        assertEquals("۱٬۸۰۰٬۰۰۰ تومان", NumberFormatter.formatMoney(1_800_000L, CurrencyUnit.TOMAN))
+        assertEquals("۱۸٬۰۰۰٬۰۰۰ ریال", NumberFormatter.formatMoney(1_800_000L, CurrencyUnit.RIAL))
+        assertEquals("18000000", NumberFormatter.amountInputValue(1_800_000L, CurrencyUnit.RIAL))
+        assertEquals(1_800_000L, NumberFormatter.parseAmountToToman("۱۸٬۰۰۰٬۰۰۰", CurrencyUnit.RIAL))
+        assertNull(NumberFormatter.parseAmountToToman("۱۸٬۰۰۰٬۰۰۱", CurrencyUnit.RIAL))
+        assertEquals("18000000", NumberFormatter.convertAmountInput("1800000", CurrencyUnit.TOMAN, CurrencyUnit.RIAL))
+        assertNull(NumberFormatter.convertAmountInput("18000001", CurrencyUnit.RIAL, CurrencyUnit.TOMAN))
     }
 
     @Test

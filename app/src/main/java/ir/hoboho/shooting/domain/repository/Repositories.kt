@@ -14,6 +14,7 @@ import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
 import kotlinx.coroutines.flow.Flow
 
@@ -84,6 +85,7 @@ interface SettingsRepository {
     fun observeSettings(): Flow<AppSettings>
     suspend fun getSettings(): AppSettings
     suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setCurrencyUnit(unit: CurrencyUnit)
     suspend fun setDefaultProjectId(id: Long?)
     suspend fun setOperatorName(value: String)
     suspend fun setLastBackupEpochMilli(value: Long)

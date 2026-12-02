@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
+import ir.hoboho.shooting.core.format.LocalCurrencyUnit
 import ir.hoboho.shooting.ui.components.ButtonLevel
 import ir.hoboho.shooting.ui.components.ChoiceChips
 import ir.hoboho.shooting.ui.components.EmptyState
@@ -42,6 +43,7 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currencyUnit = LocalCurrencyUnit.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -102,7 +104,7 @@ fun DashboardScreen(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                 StatRow(
                     label = stringResource(R.string.dashboard_outstanding),
-                    value = NumberFormatter.formatToman(state.outstandingToman),
+                    value = NumberFormatter.formatMoney(state.outstandingToman, currencyUnit),
                 )
                 StatRow(
                     label = stringResource(R.string.dashboard_active_projects),

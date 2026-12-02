@@ -6,6 +6,7 @@ import ir.hoboho.shooting.data.mapper.SettingKeys
 import ir.hoboho.shooting.data.mapper.toDomain
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -24,6 +25,10 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         put(SettingKeys.THEME_MODE, mode.name)
+    }
+
+    override suspend fun setCurrencyUnit(unit: CurrencyUnit) {
+        put(SettingKeys.CURRENCY_UNIT, unit.name)
     }
 
     override suspend fun setDefaultProjectId(id: Long?) {

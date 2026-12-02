@@ -147,12 +147,19 @@ data class CompanyPayment(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Monetary unit used only for presentation and data entry; persisted amounts remain Toman. */
+enum class CurrencyUnit(val label: String) {
+    TOMAN("تومان"),
+    RIAL("ریال"),
+}
+
 /** User configuration that is included in backups. */
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val defaultProjectId: Long? = null,
     val lastBackupEpochMilli: Long = 0L,
     val operatorName: String = "",
+    val currencyUnit: CurrencyUnit = CurrencyUnit.TOMAN,
 )
 
 /** Seed values for the two manageable reference tables. */

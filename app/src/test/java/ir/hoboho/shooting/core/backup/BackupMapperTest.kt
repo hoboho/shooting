@@ -9,6 +9,7 @@ import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,7 +19,10 @@ import org.junit.Test
 class BackupMapperTest {
 
     private fun sampleData() = BackupData(
-        settings = AppSettings(themeMode = ThemeMode.DARK, defaultProjectId = 1L, lastBackupEpochMilli = 42L),
+        settings = AppSettings(
+            themeMode = ThemeMode.DARK, defaultProjectId = 1L, lastBackupEpochMilli = 42L,
+            operatorName = "اپراتور آزمون", currencyUnit = CurrencyUnit.RIAL,
+        ),
         projects = listOf(Project(1L, "p1", "پروژه الف", "منطقه", "کارفرما", "سرپرست", "شرح", true, 10L, 20L)),
         workdays = listOf(Workday(1L, "w1", 1L, "پروژه الف", 20_759L, "منطقه", "کارفرما",
             "سرپرست", 3, "یادداشت", emptyList(), 800, 10L, 20L)),
@@ -45,6 +49,8 @@ class BackupMapperTest {
         assertEquals("e1", payload.settlements.first().expenseUuid)
         assertEquals(24, payload.operations.single().cableTypeCoreCount)
         assertEquals("DARK", payload.settings.themeMode)
+        assertEquals("اپراتور آزمون", payload.settings.operatorName)
+        assertEquals("RIAL", payload.settings.currencyUnit)
 
         val restored = BackupMapper.toData(payload)
         assertEquals(1, restored.projects.size)
@@ -60,6 +66,8 @@ class BackupMapperTest {
         assertEquals(ThemeMode.DARK, restored.settings.themeMode)
         assertEquals(1L, restored.settings.defaultProjectId)
         assertEquals(42L, restored.settings.lastBackupEpochMilli)
+        assertEquals("اپراتور آزمون", restored.settings.operatorName)
+        assertEquals(CurrencyUnit.RIAL, restored.settings.currencyUnit)
     }
 
     @Test

@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
+import ir.hoboho.shooting.core.format.LocalCurrencyUnit
 import ir.hoboho.shooting.domain.PeriodAggregator
 import ir.hoboho.shooting.domain.model.CableLengthRow
 import ir.hoboho.shooting.domain.model.Project
@@ -79,6 +80,7 @@ private data class ProjectFilterChoice(val project: Project?)
 @Composable
 fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currencyUnit = LocalCurrencyUnit.current
     val cashLedger by viewModel.cashLedger.collectAsStateWithLifecycle()
     val pdfReady by viewModel.pdfReady.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -284,7 +286,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         // Money is a separate block; lengths and amounts are never combined.
                         SectionCard(title = stringResource(R.string.label_expense_summary), icon = Icons.Filled.AccountBalanceWallet) {
                             StatRow(stringResource(R.string.reports_expense_totals),
-                                NumberFormatter.formatToman(state.periodReport.totalExpensesToman))
+                                NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
                             Text(stringResource(R.string.reports_note_length_money),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -349,7 +351,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                                                 }
                                             }
                                             Text(
-                                                NumberFormatter.formatToman(payment.amountToman),
+                                                NumberFormatter.formatMoney(payment.amountToman, currencyUnit),
                                                 style = MaterialTheme.typography.titleMedium,
                                                 color = if (androidx.compose.foundation.isSystemInDarkTheme())
                                                     androidx.compose.ui.graphics.Color(0xFF69F0AE)
@@ -367,13 +369,13 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                                 it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
                             }
                             StatRow("هزینه‌های تأییدشده",
-                                NumberFormatter.formatToman(state.periodReport.totalExpensesToman))
+                                NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
                             StatRow("دریافتی واقعی شرکت",
-                                NumberFormatter.formatToman(state.companyPayments.sumOf { it.amountToman }))
+                                NumberFormatter.formatMoney(state.companyPayments.sumOf { it.amountToman }, currencyUnit))
                             StatRow("مجموع برگشتی‌ها",
-                                NumberFormatter.formatToman(periodLedger.filter { it.originType == "REVERSAL" }.sumOf { it.amountToman }))
+                                NumberFormatter.formatMoney(periodLedger.filter { it.originType == "REVERSAL" }.sumOf { it.amountToman }, currencyUnit))
                             StatRow("خالص گردش مالی دفترکل",
-                                NumberFormatter.formatToman(periodLedger.sumOf { it.amountToman }), emphasised = true)
+                                NumberFormatter.formatMoney(periodLedger.sumOf { it.amountToman }, currencyUnit), emphasised = true)
                         }
                     }
                     item {
@@ -384,7 +386,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                                 state.expenseRows.forEach { row ->
                                     StatRow(
                                         label = "${DateFormatter.format(row.expense.dateEpochDay)} — ${row.expense.categoryName}",
-                                        value = NumberFormatter.formatToman(row.expense.amountToman),
+                                        value = NumberFormatter.formatMoney(row.expense.amountToman, currencyUnit),
                                     )
                                 }
                             }

@@ -35,7 +35,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,6 +45,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.core.format.PersianDigits
@@ -174,9 +178,51 @@ fun ShootingNumberField(
     grouped: Boolean = true,
 ) {
     val display = if (grouped) PersianDigits.toPersianGrouped(value) else PersianDigits.toPersian(value)
+    var fieldValue by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(TextFieldValue(display, selection = TextRange(display.length)))
+    }
+    var lastInternalDisplay by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(display) }
+
+    LaunchedEffect(display) {
+        if (display != lastInternalDisplay) {
+            fieldValue = TextFieldValue(display, selection = TextRange(display.length))
+            lastInternalDisplay = display
+        }
+    }
+
+    fun selectionAfterFormatting(raw: String, offset: Int, formatted: String): Int {
+        val prefix = raw.take(offset)
+        val digitsBeforeCursor = PersianDigits.normalizeNumberInput(prefix).count(Char::isDigit)
+        if (digitsBeforeCursor == 0) return 0
+        var seen = 0
+        var mapped = formatted.length
+        for (index in formatted.indices) {
+            val char = formatted[index]
+            if (char in '۰'..'۹' || char in '0'..'9') {
+                seen++
+                if (seen == digitsBeforeCursor) {
+                    mapped = index + 1
+                    break
+                }
+            }
+        }
+        if (prefix.lastOrNull() == '٬' || prefix.lastOrNull() == ',') {
+            while (formatted.getOrNull(mapped) == '٬') mapped++
+        }
+        return mapped
+    }
+
     OutlinedTextField(
-        value = display,
-        onValueChange = { raw -> onValueChange(PersianDigits.normalizeNumberInput(raw)) },
+        value = fieldValue,
+        onValueChange = { incoming ->
+            val normalized = PersianDigits.normalizeNumberInput(incoming.text)
+            val formatted = if (grouped) PersianDigits.toPersianGrouped(normalized) else PersianDigits.toPersian(normalized)
+            val start = selectionAfterFormatting(incoming.text, incoming.selection.start, formatted)
+            val end = selectionAfterFormatting(incoming.text, incoming.selection.end, formatted)
+            fieldValue = TextFieldValue(formatted, selection = TextRange(start, end))
+            lastInternalDisplay = formatted
+            onValueChange(normalized)
+        },
         label = { Text(label) },
         suffix = suffix?.let { { Text(it) } },
         isError = isError,

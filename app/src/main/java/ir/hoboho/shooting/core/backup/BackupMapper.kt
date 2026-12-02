@@ -13,6 +13,7 @@ import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
 
 /** Thrown when a backup cannot be mapped without losing data. */
@@ -51,6 +52,7 @@ object BackupMapper {
                 defaultProjectUuid = data.settings.defaultProjectId?.let { projectUuid[it] }.orEmpty(),
                 lastBackupEpochMilli = data.settings.lastBackupEpochMilli,
                 operatorName = data.settings.operatorName,
+                currencyUnit = data.settings.currencyUnit.name,
             ),
             projects = data.projects.map {
                 ProjectDto(it.uuid, it.name, it.workArea, it.employer, it.supervisor,
@@ -183,6 +185,8 @@ object BackupMapper {
                 ?.let { projectIds[it] },
             lastBackupEpochMilli = payload.settings.lastBackupEpochMilli,
             operatorName = payload.settings.operatorName,
+            currencyUnit = runCatching { CurrencyUnit.valueOf(payload.settings.currencyUnit) }
+                .getOrDefault(CurrencyUnit.TOMAN),
         )
         return BackupData(
             settings = settings,

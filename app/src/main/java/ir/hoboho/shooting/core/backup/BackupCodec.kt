@@ -1,6 +1,7 @@
 package ir.hoboho.shooting.core.backup
 
 import java.security.MessageDigest
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 
 /** Result of reading a backup file, with explicit, user-facing failure reasons. */
 sealed interface BackupReadResult {
@@ -98,6 +99,8 @@ object BackupCodec {
         "themeMode" to JsonValue.Str(s.themeMode),
         "defaultProjectUuid" to JsonValue.Str(s.defaultProjectUuid),
         "lastBackupEpochMilli" to JsonValue.Num(s.lastBackupEpochMilli.toString()),
+        "operatorName" to JsonValue.Str(s.operatorName),
+        "currencyUnit" to JsonValue.Str(s.currencyUnit),
     )
 
     private fun projectToJson(p: ProjectDto) = objOf(
@@ -184,7 +187,13 @@ object BackupCodec {
         appVersionCode = o.int("appVersionCode"),
         exportedAtEpochMilli = o.long("exportedAtEpochMilli"),
         settings = o.field("settings").asObj()?.let {
-            SettingsDto(it.string("themeMode"), it.string("defaultProjectUuid"), it.long("lastBackupEpochMilli"))
+            SettingsDto(
+                themeMode = it.string("themeMode"),
+                defaultProjectUuid = it.string("defaultProjectUuid"),
+                lastBackupEpochMilli = it.long("lastBackupEpochMilli"),
+                operatorName = it.string("operatorName"),
+                currencyUnit = it.string("currencyUnit").ifBlank { CurrencyUnit.TOMAN.name },
+            )
         } ?: SettingsDto(),
         projects = o.field("projects").asArr()?.values?.map { v ->
             val x = v.asObj()!!

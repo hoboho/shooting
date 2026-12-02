@@ -9,6 +9,7 @@ import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
 
 /**
@@ -48,6 +49,7 @@ data class SettingsDto(
     val defaultProjectUuid: String = "",
     val lastBackupEpochMilli: Long = 0L,
     val operatorName: String = "",
+    val currencyUnit: String = CurrencyUnit.TOMAN.name,
 )
 
 data class ProjectDto(
