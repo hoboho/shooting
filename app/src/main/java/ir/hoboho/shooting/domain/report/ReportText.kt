@@ -13,7 +13,7 @@ object ReportText {
 
     const val TITLE_DAILY = "گزارش روزانه شوتینگ"
     const val TITLE_PERIOD = "گزارش دوره‌ای شوتینگ"
-    const val TITLE_EXPENSES = "گزارش هزینه‌ها و تسویه‌ها"
+    const val TITLE_EXPENSES = "گزارش هزینه‌ و دریافتی‌ها"
 
     const val PROJECT = "پروژه"
     const val DATE = "تاریخ"

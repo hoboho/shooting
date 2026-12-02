@@ -331,7 +331,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                 }
                 ReportTab.EXPENSES -> {
                     item {
-                        SectionCard(title = "دفتر گردش مالی", icon = Icons.Filled.AccountBalanceWallet) {
+                        SectionCard(title = "سوابق تنخواه دریافتی", icon = Icons.Filled.AccountBalanceWallet) {
                             val visiblePayments = state.companyPayments.filter {
                                 it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
                             }.sortedByDescending { it.dateEpochDay }
@@ -368,9 +368,9 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             val periodLedger = cashLedger.filter {
                                 it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
                             }
-                            StatRow("هزینه‌های تأییدشده",
+                            StatRow("جمع هزینه‌ها",
                                 NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
-                            StatRow("دریافتی واقعی شرکت",
+                            StatRow("تنخواه دریافتی",
                                 NumberFormatter.formatMoney(state.companyPayments.sumOf { it.amountToman }, currencyUnit))
                             StatRow("مجموع برگشتی‌ها",
                                 NumberFormatter.formatMoney(periodLedger.filter { it.originType == "REVERSAL" }.sumOf { it.amountToman }, currencyUnit))

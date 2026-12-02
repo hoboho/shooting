@@ -211,7 +211,7 @@ fun ExpensesScreen(
     if (pendingDeleteCompanyPayment != null) {
         ConfirmDialog(
             title = "حذف دریافتی شرکت",
-            message = "این عملیات دریافتی انتخاب‌شده و تراکنش متناظر آن را از دفتر گردش مالی حذف می‌کند. ادامه می‌دهید؟",
+            message = "این عملیات دریافتی انتخاب‌شده و تراکنش متناظر آن را از ریز تراکنش‌های مالی حذف می‌کند. ادامه می‌دهید؟",
             confirmLabel = stringResource(R.string.action_delete),
             onConfirm = {
                 viewModel.deleteCompanyPayment(pendingDeleteCompanyPayment!!)
@@ -338,14 +338,14 @@ fun ExpensesScreen(
             if (cashLedger.isNotEmpty()) {
                 item {
                     SectionCard(
-                        title = "دفتر گردش مالی",
+                        title = "ریز تراکنش‌های مالی",
                         icon = Icons.Filled.ReceiptLong,
-                        subtitle = "${NumberFormatter.formatInteger(cashLedger.size)} تراکنش در دفتر",
+                        subtitle = "${NumberFormatter.formatInteger(cashLedger.size)} تراکنش ثبت‌شده",
                         trailing = {
                             IconButton(onClick = { cashLedgerExpanded = !cashLedgerExpanded }) {
                                 Icon(
                                     if (cashLedgerExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                    contentDescription = if (cashLedgerExpanded) "بستن دفتر گردش مالی" else "باز کردن دفتر گردش مالی",
+                                    contentDescription = if (cashLedgerExpanded) "بستن ریز تراکنش‌های مالی" else "باز کردن ریز تراکنش‌های مالی",
                                 )
                             }
                         },

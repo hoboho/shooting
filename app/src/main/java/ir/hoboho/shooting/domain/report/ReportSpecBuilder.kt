@@ -314,11 +314,10 @@ object ReportSpecBuilder {
             blocks = listOf(
                 PdfBlock.KeyValueList(
                     buildList {
-                        add("جمع هزینه‌های تأییدشده" to money(totalApproved, currencyUnit))
-                        add("دریافتی واقعی شرکت" to money(received, currencyUnit))
-                        add("مجموع برگشتی‌ها" to money(reversedTotal, currencyUnit))
+                        add("جمع هزینه‌ها" to money(totalApproved, currencyUnit))
+                        add("تنخواه دریافتی" to money(received, currencyUnit))
+                        add("برگشت هزینه‌ها" to money(reversedTotal, currencyUnit))
                         if (!projectScoped) add("خالص گردش مالی دفترکل" to money(net, currencyUnit))
-                        add("تعداد هزینه‌های تأییدشده" to persianInt(approved.size))
                     },
                     emphasisedLabels = setOf("خالص گردش مالی دفترکل"),
                 ),
@@ -333,26 +332,24 @@ object ReportSpecBuilder {
                     ),
                     header = listOf(ReportText.ROW, ReportText.DATE, ReportText.CATEGORY, ReportText.DESCRIPTION, ReportText.PROJECT, "${ReportText.AMOUNT} (${currencyUnit.label})"),
                     rows = expenseRows,
-                    caption = "هزینه‌های تأییدشده",
+                    caption = "لیست هزینه‌ها",
                     aligns = List(6) { PdfAlign.CENTER },
                 ),
                 PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.RECEIPT, 1.2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f), PdfColumn(ReportText.NOTES, 2f)),
                     header = listOf(ReportText.DATE, ReportText.RECEIPT, "${ReportText.AMOUNT} (${currencyUnit.label})", ReportText.NOTES),
                     rows = receiptRows,
-                    caption = "دریافتی‌های واقعی شرکت",
+                    caption = "لیست دریافتی‌ها",
                     aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER, PdfAlign.START),
                 ),
                 PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.DESCRIPTION, 2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.DATE, ReportText.DESCRIPTION, "${ReportText.AMOUNT} (${currencyUnit.label})"),
                     rows = reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) },
-                    caption = "اسناد برگشت هزینه",
+                    caption = "برگشت هزینه‌ها",
                     aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER),
                 ),
-                PdfBlock.Paragraph("دریافتی‌ها مستقل از هزینه‌ها ثبت شده‌اند و به هیچ سندی تخصیص داده نمی‌شوند.", PdfTextStyle.Small),
                 PdfBlock.SignatureBlock(preparerName = operatorName),
-                PdfBlock.Paragraph(ReportText.LENGTH_NOTE, style = PdfTextStyle.Small),
             ),
         )
     }
@@ -381,41 +378,35 @@ object ReportSpecBuilder {
             items.sumOf { it.expense.amountToman } to listOf(name, persianInt(items.size), NumberFormatter.formatMoneyValue(items.sumOf { it.expense.amountToman }, currencyUnit))
         }.sortedByDescending { it.first }.map { it.second }
         return PdfDocumentSpec(
-            title = "خلاصه مدیریتی مالی پروژه",
+            title = "خلاصه مالی",
             subtitle = DateFormatter.formatRange(range),
             headerLines = preparerHeader(operatorName) + "شماره گزارش: FIN-${range.startEpochDay}-${range.endEpochDay}",
             blocks = buildList {
                 add(PdfBlock.KeyValueList(buildList {
-                    add("جمع هزینه‌های تأییدشده" to money(totalApproved, currencyUnit))
-                    add("جمع دریافتی کل شرکت (همه پروژه‌ها)" to money(totalReceived, currencyUnit))
-                    add("مجموع برگشتی‌ها" to money(reversedTotal, currencyUnit))
+                    add("جمع هزینه‌ها" to money(totalApproved, currencyUnit))
+                    add("تنخواه دریافتی" to money(totalReceived, currencyUnit))
+                    add("برگشت هزینه‌ها" to money(reversedTotal, currencyUnit))
                     if (!projectScoped) {
-                        add("خالص گردش نقدی دوره" to money(balance, currencyUnit))
-                        add("کسری خالص گردش دوره" to money((-balance).coerceAtLeast(0L), currencyUnit))
+                        add("مانده خالص دوره" to money(balance, currencyUnit))
+                        add("کسری دوره" to money((-balance).coerceAtLeast(0L), currencyUnit))
                     }
-                    add("تعداد اسناد هزینه" to persianInt(approved.size))
-                }, emphasisedLabels = setOf("خالص گردش نقدی دوره", "کسری خالص گردش دوره")))
-                if (projectScoped) add(PdfBlock.Paragraph(
-                    "دریافتی‌ها به پروژه تخصیص داده نشده‌اند؛ خالص گردش نقدی برای پروژه محاسبه نمی‌شود.",
-                    PdfTextStyle.Small,
-                ))
+                }, emphasisedLabels = setOf("مانده خالص دوره", "کسری دوره")))
                 add(PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.DESCRIPTION, 2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.DATE, ReportText.DESCRIPTION, "${ReportText.AMOUNT} (${currencyUnit.label})"),
                     rows = reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) },
-                    caption = "اسناد برگشت هزینه",
+                    caption = "برگشت هزینه‌ها",
                 ))
                 add(PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.CATEGORY, 1.5f), PdfColumn("تعداد", 0.7f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.CATEGORY, "تعداد", "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = categoryRows, caption = "خلاصه هزینه بر اساس دسته‌بندی",
+                    rows = categoryRows, caption = "هزینه‌ها به تفکیک دسته‌بندی",
                 ))
                 add(PdfBlock.Table(
                     columns = listOf(PdfColumn(ReportText.PROJECT, 1.5f), PdfColumn("تعداد", 0.7f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
                     header = listOf(ReportText.PROJECT, "تعداد", "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = projectRows, caption = "تفکیک هزینه بر اساس پروژه",
+                    rows = projectRows, caption = "هزینه‌ها به تفکیک پروژه",
                 ))
-                add(PdfBlock.Paragraph("این خلاصه بر مبنای همان اسناد گزارش تفصیلی تهیه شده است. هزینه‌های تأییدنشده در گردش نقدی منظور نشده‌اند.", PdfTextStyle.Small))
                 add(PdfBlock.SignatureBlock(preparerName = operatorName))
             },
         )
