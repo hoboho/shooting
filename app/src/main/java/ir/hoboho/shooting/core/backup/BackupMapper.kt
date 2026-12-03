@@ -247,6 +247,9 @@ object BackupMapper {
         val operationUuids = payload.operations.map { it.uuid }.toSet()
         val companyPaymentUuids = payload.companyPayments.map { it.uuid }.toSet()
         val legacyReceiptUuids = payload.settlements.map { "legacy-settlement-${it.uuid}" }
+        payload.settlements.filter { it.amountToman <= 0L }.forEach {
+            add("مبلغ دریافتی قدیمی نامعتبر است: ${it.uuid}")
+        }
         if (projectUuids.size != payload.projects.size) add("شناسه پروژه تکراری است")
         if (workdayUuids.size != payload.workdays.size) add("شناسه گزارش تکراری است")
         if (expenseUuids.size != payload.expenses.size) add("شناسه هزینه تکراری است")

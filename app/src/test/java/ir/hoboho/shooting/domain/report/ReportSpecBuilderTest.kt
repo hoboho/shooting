@@ -78,8 +78,9 @@ class ReportSpecBuilderTest {
         assertTrue(ReportText.DAILY_TOTAL in labels)
         assertTrue(ReportText.OPERATION_COUNT !in labels)
         assertTrue(ReportText.CABLE_BREAKDOWN !in labels)
-        assertTrue(spec.blocks.filterIsInstance<PdfBlock.Table>()
-            .none { it.caption == ReportText.CABLE_BREAKDOWN })
+        val cableTable = spec.blocks.filterIsInstance<PdfBlock.Table>()
+            .single { it.caption == ReportText.CABLE_BREAKDOWN }
+        assertEquals("موردی ثبت نشده", cableTable.rows.single().first())
     }
 
     @Test
@@ -143,7 +144,7 @@ class ReportSpecBuilderTest {
         assertTrue(tables.any { it.caption == ReportText.CABLE_BREAKDOWN && it.rows.single()[3] == "۵۲۰" })
         val kvLabels = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
         assertTrue(kvLabels.any { it.first == ReportText.PERIOD_TOTAL && it.second.contains("۵۲۰") })
-        assertTrue(kvLabels.none { it.first == ReportText.TOTAL_OUTSTANDING })
+        assertTrue(kvLabels.any { it.first == ReportText.TOTAL_OUTSTANDING && it.second.contains("۱٬۰۰۰٬۰۰۰") })
 
         val rialSpec = ReportSpecBuilder.period(report, currencyUnit = CurrencyUnit.RIAL)
         val rialExpense = rialSpec.blocks.filterIsInstance<PdfBlock.KeyValueList>()
@@ -174,7 +175,7 @@ class ReportSpecBuilderTest {
         assertEquals("۱٬۰۰۰٬۰۰۰", tables[0].rows.single()[5])
         assertEquals("۱٬۰۰۰٬۰۰۰", tables[2].rows.single()[2])
         val labels = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }.map { it.first }
-        assertTrue(labels.contains("مجموع برگشتی‌ها"))
+        assertTrue(labels.contains("برگشت هزینه‌ها"))
         assertTrue(labels.contains("خالص گردش مالی دفترکل"))
         assertTrue(labels.none { it.contains("تسویه") || it.contains("تخصیص") || it.contains("مانده") })
     }
@@ -218,8 +219,8 @@ class ReportSpecBuilderTest {
         val entries = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
         assertTrue(spec.headerLines.first().contains("مسئول تهیه گزارش"))
         assertTrue(spec.blocks.any { it is PdfBlock.SignatureBlock })
-        assertTrue(entries.any { it.first == "خالص گردش نقدی دوره" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
-        assertTrue(entries.any { it.first == "کسری خالص گردش دوره" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
+        assertTrue(entries.any { it.first == "مانده خالص دوره" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
+        assertTrue(entries.any { it.first == "کسری دوره" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
     }
 
     @Test
