@@ -40,8 +40,10 @@ data class PeriodReport(
     val cableBreakdown: List<CableLengthRow> = emptyList(),
     val expenseCount: Int,
     val totalExpensesToman: Long,
-    val settledToman: Long,
+    val receivedToman: Long,
     val outstandingToman: Long,
+    /** Company receipts are global and cannot be attributed to a single project. */
+    val includesCompanyReceipts: Boolean = true,
 )
 
 /** Everything the dashboard needs, already aggregated. */

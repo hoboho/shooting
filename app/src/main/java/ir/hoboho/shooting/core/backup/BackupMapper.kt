@@ -1,6 +1,5 @@
 package ir.hoboho.shooting.core.backup
 
-import ir.hoboho.shooting.domain.ExpenseCalculator
 import ir.hoboho.shooting.domain.ShootingCalculator
 import ir.hoboho.shooting.domain.Validator
 import ir.hoboho.shooting.domain.model.AppSettings
@@ -10,7 +9,6 @@ import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
@@ -39,7 +37,6 @@ object BackupMapper {
     ): BackupPayload {
         val projectUuid = data.projects.associate { it.id to it.uuid }
         val workdayUuid = data.workdays.associate { it.id to it.uuid }
-        val expenseUuid = data.expenses.associate { it.id to it.uuid }
         val cableCore = data.cableTypes.associate { it.id to it.coreCount }
         val categoryName = data.categories.associate { it.id to it.name }
         return BackupPayload(
@@ -77,10 +74,7 @@ object BackupMapper {
                     it.workdayId?.let { id -> workdayUuid[id] }.orEmpty(),
                     it.createdAt, it.updatedAt, it.companyApproved)
             },
-            settlements = data.settlements.map {
-                SettlementDto(it.uuid, expenseUuid[it.expenseId].orEmpty(), it.amountToman,
-                    it.dateEpochDay, it.note, it.createdAt)
-            },
+            settlements = emptyList(),
             companyPayments = data.companyPayments.map {
                 CompanyPaymentDto(it.uuid, it.amountToman, it.dateEpochDay,
                     it.receiptReference, it.note, it.createdAt)
@@ -93,7 +87,6 @@ object BackupMapper {
     fun toData(payload: BackupPayload): BackupData {
         val projectIds = payload.projects.mapIndexed { i, p -> p.uuid to (i + 1).toLong() }.toMap()
         val workdayIds = payload.workdays.mapIndexed { i, w -> w.uuid to (i + 1).toLong() }.toMap()
-        val expenseIds = payload.expenses.mapIndexed { i, e -> e.uuid to (i + 1).toLong() }.toMap()
         val cableIds = payload.cableTypes.mapIndexed { i, c -> c.coreCount to (i + 1).toLong() }.toMap()
         val categoryIds = payload.categories.mapIndexed { i, c -> c.name to (i + 1).toLong() }.toMap()
         val projectNames = payload.projects.associate { it.uuid to it.name }
@@ -153,24 +146,6 @@ object BackupMapper {
                 createdAt = e.createdAt, updatedAt = e.updatedAt,
             )
         }
-        val settlements = payload.settlements.mapIndexed { i, s ->
-            Settlement(
-                id = i + 1L, uuid = s.uuid,
-                expenseId = resolve(expenseIds, s.expenseUuid, "expense")!!,
-                amountToman = s.amountToman, dateEpochDay = s.dateEpochDay,
-                note = s.note, createdAt = s.createdAt,
-            )
-        }
-        // Settled amounts are derived from settlements, never stored.
-        val settledByExpense = settlements.groupBy { it.expenseId }
-            .mapValues { (_, list) -> ExpenseCalculator.totalSettled(list) }
-        val rebuiltExpenses = expenses.map { expense ->
-            expense.copy(
-                settledAmountToman = settledByExpense[expense.id] ?: 0L,
-                settlementCount = payload.settlements.count { it.expenseUuid == expense.uuid },
-            )
-        }
-
         val companyPayments = payload.companyPayments.mapIndexed { i, payment ->
             CompanyPayment(
                 id = i + 1L, uuid = payment.uuid, amountToman = payment.amountToman,
@@ -199,9 +174,18 @@ object BackupMapper {
             categories = payload.categories.mapIndexed { i, c ->
                 ExpenseCategory(i + 1L, c.name, c.active, c.sortOrder)
             },
-            expenses = rebuiltExpenses,
-            settlements = settlements,
-            companyPayments = companyPayments,
+            expenses = expenses,
+            companyPayments = companyPayments + payload.settlements.mapIndexed { index, legacy ->
+                CompanyPayment(
+                    id = companyPayments.size + index + 1L,
+                    uuid = "legacy-settlement-${legacy.uuid}",
+                    amountToman = legacy.amountToman,
+                    dateEpochDay = legacy.dateEpochDay,
+                    receiptReference = "",
+                    note = legacy.note,
+                    createdAt = legacy.createdAt,
+                )
+            },
             cashLedger = if (payload.formatVersion >= 2) payload.cashLedger else null,
         )
     }
@@ -261,14 +245,16 @@ object BackupMapper {
         val workdayUuids = payload.workdays.map { it.uuid }.toSet()
         val expenseUuids = payload.expenses.map { it.uuid }.toSet()
         val operationUuids = payload.operations.map { it.uuid }.toSet()
-        val settlementUuids = payload.settlements.map { it.uuid }.toSet()
         val companyPaymentUuids = payload.companyPayments.map { it.uuid }.toSet()
+        val legacyReceiptUuids = payload.settlements.map { "legacy-settlement-${it.uuid}" }
         if (projectUuids.size != payload.projects.size) add("شناسه پروژه تکراری است")
         if (workdayUuids.size != payload.workdays.size) add("شناسه گزارش تکراری است")
         if (expenseUuids.size != payload.expenses.size) add("شناسه هزینه تکراری است")
         if (operationUuids.size != payload.operations.size) add("شناسه عملیات تکراری است")
-        if (settlementUuids.size != payload.settlements.size) add("شناسه تسویه تکراری است")
-        if (companyPaymentUuids.size != payload.companyPayments.size) add("شناسه دریافتی تکراری است")
+        if (companyPaymentUuids.size != payload.companyPayments.size ||
+            (companyPaymentUuids intersect legacyReceiptUuids.toSet()).isNotEmpty() ||
+            legacyReceiptUuids.toSet().size != legacyReceiptUuids.size
+        ) add("شناسه دریافتی تکراری است")
         payload.companyPayments.filter { it.amountToman <= 0L }.forEach { add("مبلغ دریافتی نامعتبر است: ${it.uuid}") }
         if (payload.projects.map { it.name }.toSet().size != payload.projects.size) add("نام پروژه در فایل پشتیبان تکراری است")
         if (payload.cableTypes.map { it.coreCount }.toSet().size != payload.cableTypes.size) add("تعداد کور کابل در فایل پشتیبان تکراری است")
@@ -279,17 +265,7 @@ object BackupMapper {
             .forEach { add("هزینه با پروژه نامعتبر: ${it.uuid}") }
         payload.expenses.filter { it.workdayUuid.isNotBlank() && it.workdayUuid !in workdayUuids }
             .forEach { add("هزینه با گزارش نامعتبر: ${it.uuid}") }
-        payload.settlements.filter { it.expenseUuid !in expenseUuids }
-            .forEach { add("تسویه بدون هزینه: ${it.uuid}") }
-        val approvedExpenseUuids = payload.expenses.filter { it.companyApproved }.map { it.uuid }.toSet()
-        payload.settlements.filter { it.expenseUuid !in approvedExpenseUuids }
-            .forEach { add("تسویه برای هزینه تأییدنشده: ${it.uuid}") }
-        payload.settlements.filter { it.amountToman <= 0 }.forEach { add("مبلغ تسویه نامعتبر: ${it.uuid}") }
         payload.expenses.filter { it.amountToman < 0 }.forEach { add("مبلغ هزینه نامعتبر: ${it.uuid}") }
-        val settledByExpense = payload.settlements.groupBy { it.expenseUuid }
-            .mapValues { (_, list) -> list.sumOf { s -> s.amountToman } }
-        payload.expenses.filter { (settledByExpense[it.uuid] ?: 0L) > it.amountToman }
-            .forEach { add("تسویه بیشتر از مبلغ هزینه: ${it.uuid}") }
         payload.operations.forEach { op ->
             if (op.startMeter < 0 || op.endMeter < 0) {
                 add("کنتور نامعتبر: ${op.uuid}")
@@ -303,17 +279,13 @@ object BackupMapper {
     }
 
     /** Lightweight shape used only for the consistency guard above. */
-    private fun toExpenseShapesOrEmpty(payload: BackupPayload): List<Expense> {
-        val settled = payload.settlements.groupBy { it.expenseUuid }
-            .mapValues { (_, list) -> list.sumOf { s -> s.amountToman } }
-        return payload.expenses.map {
+    private fun toExpenseShapesOrEmpty(payload: BackupPayload): List<Expense> =
+        payload.expenses.map {
             Expense(
                 amountToman = it.amountToman,
                 companyApproved = it.companyApproved,
-                settledAmountToman = settled[it.uuid] ?: 0L,
                 dateEpochDay = it.dateEpochDay,
                 categoryId = 0L,
             )
         }
-    }
 }

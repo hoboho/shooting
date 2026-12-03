@@ -23,22 +23,15 @@ data class WorkdayDetailRow(
     val operations: List<OperationEntity>,
 )
 
-/**
- * Expense joined with its category/project names and its settlement sums.
- * Settled amounts are derived by SQL, never cached in a column that could drift.
- */
+/** Expense joined with its category and project names. */
 data class ExpenseRow(
     @Embedded val expense: ExpenseEntity,
     val categoryName: String,
     val projectName: String?,
-    val settledAmountToman: Long,
-    val settlementCount: Int,
 )
 
 private const val EXPENSE_SELECT = """
-    SELECT e.*, c.name AS categoryName, p.name AS projectName,
-        COALESCE((SELECT SUM(s.amountToman) FROM settlements s WHERE s.expenseId = e.id), 0) AS settledAmountToman,
-        (SELECT COUNT(*) FROM settlements s WHERE s.expenseId = e.id) AS settlementCount
+    SELECT e.*, c.name AS categoryName, p.name AS projectName
     FROM expenses e
     INNER JOIN expense_categories c ON e.categoryId = c.id
     LEFT JOIN projects p ON e.projectId = p.id
@@ -287,42 +280,6 @@ interface ExpenseDao {
     suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM expenses")
-    suspend fun deleteAll()
-}
-
-@Dao
-interface SettlementDao {
-    @Query("SELECT * FROM settlements WHERE expenseId = :expenseId ORDER BY dateEpochDay ASC, id ASC")
-    fun observeByExpense(expenseId: Long): Flow<List<SettlementEntity>>
-
-    @Query("SELECT * FROM settlements WHERE expenseId = :expenseId ORDER BY dateEpochDay ASC, id ASC")
-    suspend fun getByExpense(expenseId: Long): List<SettlementEntity>
-
-    @Query("SELECT * FROM settlements ORDER BY dateEpochDay ASC, id ASC")
-    fun observeAll(): Flow<List<SettlementEntity>>
-
-    @Query("SELECT * FROM settlements")
-    suspend fun getAll(): List<SettlementEntity>
-
-    @Query("SELECT * FROM settlements WHERE uuid = :uuid LIMIT 1")
-    suspend fun getByUuid(uuid: String): SettlementEntity?
-
-    @Query("SELECT * FROM settlements WHERE id = :id LIMIT 1")
-    suspend fun getById(id: Long): SettlementEntity?
-
-    @Query("SELECT COALESCE(SUM(amountToman), 0) FROM settlements WHERE expenseId = :expenseId")
-    suspend fun totalForExpense(expenseId: Long): Long
-
-    @Upsert
-    suspend fun upsert(settlement: SettlementEntity): Long
-
-    @Insert
-    suspend fun insertAll(settlements: List<SettlementEntity>): List<Long>
-
-    @Query("DELETE FROM settlements WHERE id = :id")
-    suspend fun deleteById(id: Long)
-
-    @Query("DELETE FROM settlements")
     suspend fun deleteAll()
 }
 

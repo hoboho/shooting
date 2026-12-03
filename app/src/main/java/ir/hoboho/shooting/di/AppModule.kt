@@ -19,7 +19,6 @@ import ir.hoboho.shooting.data.local.ExpenseCategoryDao
 import ir.hoboho.shooting.data.local.ExpenseDao
 import ir.hoboho.shooting.data.local.OperationDao
 import ir.hoboho.shooting.data.local.ProjectDao
-import ir.hoboho.shooting.data.local.SettlementDao
 import ir.hoboho.shooting.data.local.ShootingDatabase
 import ir.hoboho.shooting.data.local.WorkdayDao
 import ir.hoboho.shooting.domain.model.ReferenceData
@@ -47,7 +46,6 @@ object AppModule {
     @Provides fun provideCableTypeDao(db: ShootingDatabase): CableTypeDao = db.cableTypeDao()
     @Provides fun provideCategoryDao(db: ShootingDatabase): ExpenseCategoryDao = db.expenseCategoryDao()
     @Provides fun provideExpenseDao(db: ShootingDatabase): ExpenseDao = db.expenseDao()
-    @Provides fun provideSettlementDao(db: ShootingDatabase): SettlementDao = db.settlementDao()
     @Provides fun provideCompanyPaymentDao(db: ShootingDatabase): CompanyPaymentDao = db.companyPaymentDao()
     @Provides fun provideCashLedgerDao(db: ShootingDatabase): CashLedgerDao = db.cashLedgerDao()
     @Provides fun provideAppSettingDao(db: ShootingDatabase): AppSettingDao = db.appSettingDao()

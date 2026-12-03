@@ -63,5 +63,21 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    /** Unify legacy per-expense settlements with company receipts and remove the obsolete table. */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("CREATE TEMP TABLE legacy_settlement_receipts AS SELECT amountToman, dateEpochDay, note, createdAt FROM settlements ORDER BY dateEpochDay ASC, id ASC")
+            db.execSQL("""INSERT INTO company_payments (uuid, amountToman, dateEpochDay, receiptReference, note, createdAt)
+                SELECT lower(hex(randomblob(16))), amountToman, dateEpochDay, '', note, createdAt FROM legacy_settlement_receipts""")
+            db.execSQL("""INSERT OR IGNORE INTO cash_ledger
+                (uuid, idempotencyKey, originType, originId, amountToman, dateEpochDay, description, createdAt, reversalOfEntryId)
+                SELECT lower(hex(randomblob(16))), 'receipt:' || p.uuid, 'RECEIPT', p.id, p.amountToman,
+                    p.dateEpochDay, p.note, p.createdAt, NULL
+                FROM company_payments p WHERE p.id NOT IN (SELECT originId FROM cash_ledger WHERE originType = 'RECEIPT')""")
+            db.execSQL("DROP TABLE legacy_settlement_receipts")
+            db.execSQL("DROP TABLE IF EXISTS settlements")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }

@@ -3,7 +3,6 @@ package ir.hoboho.shooting.feature.expenses
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import ir.hoboho.shooting.core.common.Clock
 import ir.hoboho.shooting.core.common.StringProvider
 import ir.hoboho.shooting.core.common.ValidationException
 import ir.hoboho.shooting.core.date.JalaliCalendar
@@ -12,7 +11,6 @@ import ir.hoboho.shooting.domain.Validator
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.Workday
 import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.repository.SettingsRepository
@@ -37,7 +35,6 @@ data class ExpenseEditorState(
     val amount: String = "",
     val currencyUnit: CurrencyUnit = CurrencyUnit.TOMAN,
     val amountConversionInvalid: Boolean = false,
-    val settlementConversionInvalid: Boolean = false,
     val saving: Boolean = false,
     val description: String = "",
     val receiptReference: String = "",
@@ -47,19 +44,11 @@ data class ExpenseEditorState(
     val categories: List<ExpenseCategory> = emptyList(),
     val projects: List<Project> = emptyList(),
     val workdays: List<Workday> = emptyList(),
-    val settlements: List<Settlement> = emptyList(),
     val amountToman: Long = 0L,
-    val settledAmountToman: Long = 0L,
-    val settlementAmount: String = "",
-    val settlementDate: Long = JalaliCalendar.todayEpochDay(),
-    val settlementNote: String = "",
-    val editingSettlementId: Long? = null,
     val saved: Boolean = false,
     val deleted: Boolean = false,
     val error: String? = null,
-) {
-    val outstandingToman: Long get() = amountToman - settledAmountToman
-}
+)
 
 @HiltViewModel
 class ExpenseEditorViewModel @Inject constructor(
@@ -69,7 +58,6 @@ class ExpenseEditorViewModel @Inject constructor(
     private val referenceRepository: ReferenceRepository,
     private val settingsRepository: SettingsRepository,
     private val strings: StringProvider,
-    private val clock: Clock,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ExpenseEditorState())
@@ -114,16 +102,7 @@ class ExpenseEditorViewModel @Inject constructor(
                     companyApproved = expense.companyApproved,
                     projectId = expense.projectId, workdayId = expense.workdayId,
                     amountToman = expense.amountToman,
-                    settledAmountToman = expense.settledAmountToman,
                 )
-            }
-            expenseRepository.observeSettlements(expenseId).collect { settlements ->
-                _state.update {
-                    it.copy(
-                        settlements = settlements,
-                        settledAmountToman = settlements.sumOf { s -> s.amountToman },
-                    )
-                }
             }
         }
     }
@@ -134,15 +113,11 @@ class ExpenseEditorViewModel @Inject constructor(
             else {
                 val amount = if (current.amountConversionInvalid) null
                     else NumberFormatter.convertAmountInput(current.amount, current.currencyUnit, unit)
-                val settlement = if (current.settlementConversionInvalid) null
-                    else NumberFormatter.convertAmountInput(current.settlementAmount, current.currencyUnit, unit)
                 current.copy(
                     currencyUnit = unit,
                     amount = amount ?: current.amount,
-                    settlementAmount = settlement ?: current.settlementAmount,
                     amountConversionInvalid = current.amountConversionInvalid || (amount == null && current.amount.isNotBlank()),
-                    settlementConversionInvalid = current.settlementConversionInvalid || (settlement == null && current.settlementAmount.isNotBlank()),
-                    error = if (amount == null || settlement == null) "تبدیل مبلغ دقیق نبود؛ مبلغ این فیلد را دوباره وارد کنید." else current.error,
+                    error = if (amount == null) "تبدیل مبلغ دقیق نبود؛ مبلغ این فیلد را دوباره وارد کنید." else current.error,
                 )
             }
         }
@@ -156,9 +131,6 @@ class ExpenseEditorViewModel @Inject constructor(
     fun setCompanyApproved(value: Boolean) = _state.update { it.copy(companyApproved = value, error = null) }
     fun setProject(value: Long?) = _state.update { it.copy(projectId = value) }
     fun setWorkday(value: Long?) = _state.update { it.copy(workdayId = value) }
-    fun setSettlementAmount(value: String) = _state.update { it.copy(settlementAmount = value, settlementConversionInvalid = false, error = null) }
-    fun setSettlementDate(value: Long) = _state.update { it.copy(settlementDate = value) }
-    fun setSettlementNote(value: String) = _state.update { it.copy(settlementNote = value) }
 
     fun save() {
         val current = _state.value
@@ -201,73 +173,6 @@ class ExpenseEditorViewModel @Inject constructor(
                 _state.update { it.copy(error = strings.get(ir.hoboho.shooting.R.string.error_generic), saving = false) }
             }
         }
-    }
-
-    fun editSettlement(id: Long) {
-        val settlement = _state.value.settlements.firstOrNull { it.id == id } ?: return
-        _state.update { it.copy(
-            editingSettlementId = id,
-            settlementAmount = NumberFormatter.amountInputValue(settlement.amountToman, it.currencyUnit).orEmpty(),
-            settlementConversionInvalid = false,
-            settlementDate = settlement.dateEpochDay,
-            settlementNote = settlement.note,
-            error = null,
-        ) }
-    }
-
-    fun cancelSettlementEdit() = _state.update {
-        it.copy(editingSettlementId = null, settlementAmount = "", settlementNote = "", error = null)
-    }
-
-    fun addSettlement() {
-        val current = _state.value
-        if (current.id == 0L) {
-            _state.update { it.copy(error = strings.get(ir.hoboho.shooting.R.string.action_save)) }
-            return
-        }
-        if (current.settlementConversionInvalid) {
-            _state.update { it.copy(error = "مبلغ تسویه را با واحد پول جدید دوباره وارد کنید.") }
-            return
-        }
-        val enteredAmount = NumberFormatter.parseToman(current.settlementAmount)
-        if (current.currencyUnit == CurrencyUnit.RIAL && enteredAmount != null && enteredAmount % 10L != 0L) {
-            _state.update { it.copy(error = "مبلغ ریالی تسویه باید مضرب ۱۰ باشد.") }
-            return
-        }
-        val amount = NumberFormatter.parseAmountToToman(current.settlementAmount, current.currencyUnit)
-        val oldSettlement = current.settlements.firstOrNull { it.id == current.editingSettlementId }
-        val alreadySettled = current.settledAmountToman - (oldSettlement?.amountToman ?: 0L)
-        val issues = Validator.settlement(amount, current.amountToman, alreadySettled)
-        if (issues.isNotEmpty()) {
-            _state.update { it.copy(error = strings.validationMessage(issues.first().field)) }
-            return
-        }
-        viewModelScope.launch {
-            try {
-                val settlement = Settlement(
-                    id = current.editingSettlementId ?: 0L,
-                    expenseId = current.id,
-                    amountToman = amount!!,
-                    dateEpochDay = current.settlementDate,
-                    note = current.settlementNote.trim(),
-                    createdAt = clock.nowEpochMilli(),
-                )
-                if (current.editingSettlementId == null) expenseRepository.addSettlement(settlement)
-                else expenseRepository.updateSettlement(settlement)
-                _state.update { it.copy(
-                    editingSettlementId = null, settlementAmount = "", settlementNote = "", error = null,
-                ) }
-            } catch (e: ValidationException) {
-                _state.update { it.copy(error = strings.validationMessage(e.issues.first().field)) }
-            } catch (e: Exception) {
-                _state.update { it.copy(error = strings.get(ir.hoboho.shooting.R.string.error_generic)) }
-            }
-        }
-    }
-
-    fun deleteSettlement(id: Long) = viewModelScope.launch {
-        expenseRepository.deleteSettlement(id)
-        if (_state.value.editingSettlementId == id) cancelSettlementEdit()
     }
 
     fun consumeSaved() = _state.update { it.copy(saved = false) }

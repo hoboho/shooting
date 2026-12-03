@@ -1,12 +1,10 @@
 package ir.hoboho.shooting.core.backup
 
-import ir.hoboho.shooting.domain.model.SettlementStatus
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.CableType
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
@@ -31,12 +29,12 @@ class BackupMapperTest {
             startCode = "ODC-1", endCode = "FAT-2", lengthMeters = 800, createdAt = 10L, updatedAt = 20L)),
         cableTypes = listOf(CableType(1L, 24, "۲۴ کور", true, 2)),
         categories = listOf(ExpenseCategory(1L, "سوخت خودرو", true, 0)),
-        expenses = listOf(Expense(1L, "e1", 20_759L, 1L, "سوخت خودرو", 1_000_000L,
-            "بنزین", "رسید ۱۲", 1L, "پروژه الف", 1L, 400_000L, 2, 10L, 20L, companyApproved = true)),
-        settlements = listOf(
-            Settlement(1L, "s1", 1L, 250_000L, 20_760L, "واریز اول", 11L),
-            Settlement(2L, "s2", 1L, 150_000L, 20_761L, "واریز دوم", 12L),
-        ),
+        expenses = listOf(Expense(
+            id = 1L, uuid = "e1", dateEpochDay = 20_759L, categoryId = 1L,
+            categoryName = "سوخت خودرو", amountToman = 1_000_000L, description = "بنزین",
+            receiptReference = "رسید ۱۲", projectId = 1L, projectName = "پروژه الف",
+            workdayId = 1L, createdAt = 10L, updatedAt = 20L, companyApproved = true,
+        )),
         cashLedger = listOf(CashLedgerDto("l1", "expense:e1:l1", "EXPENSE", "e1", -1_000_000L, 20_759L, "", 10L)),
     )
 
@@ -46,7 +44,7 @@ class BackupMapperTest {
         assertEquals("p1", payload.projects.single().uuid)
         assertEquals("p1", payload.workdays.single().projectUuid)
         assertEquals("w1", payload.operations.single().workdayUuid)
-        assertEquals("e1", payload.settlements.first().expenseUuid)
+        assertTrue(payload.settlements.isEmpty())
         assertEquals(24, payload.operations.single().cableTypeCoreCount)
         assertEquals("DARK", payload.settings.themeMode)
         assertEquals("اپراتور آزمون", payload.settings.operatorName)
@@ -59,10 +57,6 @@ class BackupMapperTest {
         assertEquals(1L, restored.operations.single().cableTypeId)
         assertEquals(800, restored.operations.single().lengthMeters)
         assertEquals(1_000_000L, restored.expenses.single().amountToman)
-        assertEquals(400_000L, restored.expenses.single().settledAmountToman)
-        assertEquals(2, restored.expenses.single().settlementCount)
-        assertEquals(SettlementStatus.PARTIAL, restored.expenses.single().status)
-        assertEquals(600_000L, restored.expenses.single().outstandingToman)
         assertEquals(ThemeMode.DARK, restored.settings.themeMode)
         assertEquals(1L, restored.settings.defaultProjectId)
         assertEquals(42L, restored.settings.lastBackupEpochMilli)
@@ -75,7 +69,7 @@ class BackupMapperTest {
         val payload = BackupMapper.toPayload(sampleData(), "1.0.0", 1, 1L)
         val decoded = BackupCodec.decode(BackupCodec.encode(payload)) as BackupReadResult.Success
         assertEquals(payload, decoded.payload)
-        assertEquals(8, BackupCounts.from(decoded.payload).total)
+        assertEquals(6, BackupCounts.from(decoded.payload).total)
     }
 
     @Test
@@ -114,10 +108,16 @@ class BackupMapperTest {
         val orphan = good.copy(operations = good.operations.map { it.copy(workdayUuid = "missing") })
         assertTrue(BackupMapper.validate(orphan).any { it.contains("عملیات بدون گزارش") })
 
-        val overSettled = good.copy(
-            settlements = good.settlements + SettlementDto("s3", "e1", 900_000L, 20_762L, "", 13L),
+        val legacyReceipt = good.copy(
+            settlements = listOf(SettlementDto("s3", "e1", 900_000L, 20_762L, "واریز قدیمی", 13L)),
         )
-        assertTrue(BackupMapper.validate(overSettled).any { it.contains("تسویه بیشتر") })
+        val restoredLegacy = BackupMapper.toData(legacyReceipt)
+        assertEquals(1, restoredLegacy.companyPayments.size)
+        assertEquals(900_000L, restoredLegacy.companyPayments.single().amountToman)
+        val invalidLegacyReceipt = legacyReceipt.copy(
+            settlements = listOf(SettlementDto("s4", "e1", 0L, 20_762L, "", 13L)),
+        )
+        assertTrue(BackupMapper.validate(invalidLegacyReceipt).any { it.contains("مبلغ دریافتی قدیمی") })
 
         val badLength = good.copy(operations = good.operations.map { it.copy(lengthMeters = 1) })
         assertTrue(BackupMapper.validate(badLength).any { it.contains("ناسازگار") })

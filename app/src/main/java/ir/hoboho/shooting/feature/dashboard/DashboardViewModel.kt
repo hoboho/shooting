@@ -51,15 +51,16 @@ class DashboardViewModel @Inject constructor(
                 projectRepository.observeActiveProjects(),
                 workdayRepository.observeWorkdays(),
                 expenseRepository.observeExpenses(),
+                expenseRepository.observeCompanyPayments(),
                 period,
-            ) { projects, workdays, expenses, selectedPeriod ->
+            ) { projects, workdays, expenses, payments, selectedPeriod ->
                 val today = JalaliCalendar.todayEpochDay()
                 val range = when (selectedPeriod) {
                     DashboardPeriod.MONTH -> DateRange.thisMonth(today)
                     DashboardPeriod.YEAR -> DateRange.thisYear(today)
                     DashboardPeriod.ALL -> DateRange.all()
                 }
-                val overview = ExpenseCalculator.overview(expenses)
+                val overview = ExpenseCalculator.overview(expenses, payments)
                 DashboardUiState(
                     period = selectedPeriod,
                     todayLabel = DateFormatter.formatLongWithWeekday(today),

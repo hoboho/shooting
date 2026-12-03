@@ -3,6 +3,7 @@ package ir.hoboho.shooting.domain
 import ir.hoboho.shooting.core.date.DateRange
 import ir.hoboho.shooting.domain.model.CableType
 import ir.hoboho.shooting.domain.model.Expense
+import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.ReferenceData
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
@@ -24,9 +25,9 @@ class PeriodAggregatorTest {
         operations = operations, totalLengthMeters = meters,
     )
 
-    private fun expense(id: Long, day: Long, projectId: Long?, amount: Long, settled: Long) = Expense(
+    private fun expense(id: Long, day: Long, projectId: Long?, amount: Long) = Expense(
         id = id, dateEpochDay = day, categoryId = 1L, amountToman = amount,
-        settledAmountToman = settled, projectId = projectId, companyApproved = true,
+        projectId = projectId, companyApproved = true,
     )
 
     private val workdays = listOf(
@@ -36,9 +37,9 @@ class PeriodAggregatorTest {
         workday(4L, 10L, "پروژه الف", 20_050L, 900),
     )
     private val expenses = listOf(
-        expense(1L, 20_001L, 10L, 1_000_000L, 200_000L),
-        expense(2L, 20_002L, 20L, 500_000L, 500_000L),
-        expense(3L, 20_060L, null, 250_000L, 0L),
+        expense(1L, 20_001L, 10L, 1_000_000L),
+        expense(2L, 20_002L, 20L, 500_000L),
+        expense(3L, 20_060L, null, 250_000L),
     )
 
     @Test
@@ -97,13 +98,25 @@ class PeriodAggregatorTest {
     @Test
     fun moneyAndLengthAreNeverCombined() {
         val range = DateRange(20_000L, 20_100L)
-        val report = PeriodAggregator.build(range, workdays = workdays, expenses = expenses)
+        val receipts = listOf(CompanyPayment(amountToman = 700_000L, dateEpochDay = 20_050L))
+        val report = PeriodAggregator.build(range, workdays = workdays, expenses = expenses, companyPayments = receipts)
         assertEquals(1_750_000L, report.totalExpensesToman)
-        assertEquals(700_000L, report.settledToman)
+        assertEquals(700_000L, report.receivedToman)
         assertEquals(1_050_000L, report.outstandingToman)
         // Length is a separate Int field, money separate Long fields.
         assertEquals(2400, report.totalLengthMeters)
         assertEquals(3, report.expenseCount)
+    }
+
+    @Test
+    fun projectFilteredPeriod_doesNotSubtractGlobalCompanyReceipts() {
+        val receipts = listOf(CompanyPayment(amountToman = 900_000L, dateEpochDay = 20_050L))
+        val report = PeriodAggregator.build(
+            DateRange(20_000L, 20_100L), projectFilter = 10L,
+            workdays = workdays, expenses = expenses, companyPayments = receipts,
+        )
+        assertEquals(false, report.includesCompanyReceipts)
+        assertEquals(0L, report.receivedToman)
     }
 
     @Test

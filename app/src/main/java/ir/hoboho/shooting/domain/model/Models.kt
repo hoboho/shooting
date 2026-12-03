@@ -93,8 +93,6 @@ data class Workday(
     val updatedAt: Long = 0L,
 )
 
-enum class SettlementStatus { UNSETTLED, PARTIAL, SETTLED }
-
 /**
  * An expense paid on behalf of the employer/company. It is a company receivable,
  * never a personal expense and never a salary.
@@ -111,29 +109,11 @@ data class Expense(
     val projectId: Long? = null,
     val projectName: String? = null,
     val workdayId: Long? = null,
-    val settledAmountToman: Long = 0L,
-    val settlementCount: Int = 0,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
     val companyApproved: Boolean = true,
 ) {
-    val outstandingToman: Long
-        get() = if (companyApproved) ir.hoboho.shooting.domain.ExpenseCalculator.outstanding(amountToman, settledAmountToman) else 0L
-
-    val status: SettlementStatus
-        get() = if (companyApproved) ir.hoboho.shooting.domain.ExpenseCalculator.status(amountToman, settledAmountToman) else SettlementStatus.UNSETTLED
 }
-
-/** A single reimbursement against an expense; multiple settlements are allowed. */
-data class Settlement(
-    val id: Long = 0L,
-    val uuid: String = "",
-    val expenseId: Long,
-    val amountToman: Long,
-    val dateEpochDay: Long,
-    val note: String = "",
-    val createdAt: Long = 0L,
-)
 
 data class CompanyPayment(
     val id: Long = 0L,

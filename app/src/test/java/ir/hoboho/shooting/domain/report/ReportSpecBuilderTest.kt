@@ -128,7 +128,7 @@ class ReportSpecBuilderTest {
             ),
         )
         val expenses = listOf(
-            Expense(dateEpochDay = 20_759L, categoryId = 1L, amountToman = 1_000_000L, settledAmountToman = 250_000L, companyApproved = true),
+            Expense(dateEpochDay = 20_759L, categoryId = 1L, amountToman = 1_000_000L, companyApproved = true),
         )
         val report = PeriodAggregator.build(
             DateRange(20_759L, 20_759L),

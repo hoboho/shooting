@@ -10,18 +10,15 @@ import ir.hoboho.shooting.data.local.CashLedgerDao
 import ir.hoboho.shooting.data.local.CashLedgerEntryEntity
 import ir.hoboho.shooting.data.local.CompanyPaymentEntity
 import ir.hoboho.shooting.data.local.ExpenseDao
-import ir.hoboho.shooting.data.local.SettlementDao
 import ir.hoboho.shooting.data.local.ShootingDatabase
 import ir.hoboho.shooting.data.mapper.toDomain
 import ir.hoboho.shooting.data.mapper.toEntity
-import ir.hoboho.shooting.domain.ExpenseCalculator
 import ir.hoboho.shooting.domain.ValidationField
 import ir.hoboho.shooting.domain.ValidationIssue
 import ir.hoboho.shooting.domain.Validator
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.CashLedgerEntry
 import ir.hoboho.shooting.domain.model.CompanyPayment
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.repository.ExpenseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -33,7 +30,6 @@ import javax.inject.Singleton
 class ExpenseRepositoryImpl @Inject constructor(
     private val db: ShootingDatabase,
     private val dao: ExpenseDao,
-    private val settlementDao: SettlementDao,
     private val categoryDao: ExpenseCategoryDao,
     private val companyPaymentDao: CompanyPaymentDao,
     private val cashLedgerDao: CashLedgerDao,
@@ -76,7 +72,8 @@ class ExpenseRepositoryImpl @Inject constructor(
         val previous = existing?.expense
         val ledgerEntries = cashLedgerDao.getAll().filter { it.originId == id && it.originType in setOf("EXPENSE", "REVERSAL") }
         val reversePrevious = previous?.companyApproved == true &&
-            (!expense.companyApproved || previous.amountToman != expense.amountToman)
+            (!expense.companyApproved || previous.amountToman != expense.amountToman ||
+                previous.dateEpochDay != expense.dateEpochDay || previous.description != expense.description)
         if (reversePrevious) {
             val original = cashLedgerDao.latestExpenseDebit(id)
             if (original != null) {
@@ -92,7 +89,8 @@ class ExpenseRepositoryImpl @Inject constructor(
             }
         }
         val addDebit = expense.companyApproved &&
-            (previous?.companyApproved != true || previous.amountToman != expense.amountToman)
+            (previous?.companyApproved != true || previous.amountToman != expense.amountToman ||
+                previous.dateEpochDay != expense.dateEpochDay || previous.description != expense.description)
         if (addDebit) {
             val sequence = ledgerEntries.count { it.originType == "EXPENSE" } + 1
             cashLedgerDao.insert(CashLedgerEntryEntity(
@@ -123,15 +121,6 @@ class ExpenseRepositoryImpl @Inject constructor(
         dao.deleteById(id)
     }
 
-    override fun observeSettlements(expenseId: Long): Flow<List<Settlement>> =
-        settlementDao.observeByExpense(expenseId).map { rows -> rows.map { it.toDomain() } }
-
-    override fun observeAllSettlements(): Flow<List<Settlement>> =
-        settlementDao.observeAll().map { rows -> rows.map { it.toDomain() } }
-
-    override suspend fun getAllSettlements(): List<Settlement> =
-        settlementDao.getAll().map { it.toDomain() }
-
     override fun observeCashLedger(): Flow<List<CashLedgerEntry>> = cashLedgerDao.observeAll().map { rows ->
         rows.map { CashLedgerEntry(it.id, it.uuid, it.idempotencyKey, it.originType, it.originId, it.amountToman, it.dateEpochDay, it.description, it.createdAt, it.reversalOfEntryId) }
     }
@@ -145,50 +134,7 @@ class ExpenseRepositoryImpl @Inject constructor(
     override suspend fun getAllCompanyPayments(): List<CompanyPayment> =
         companyPaymentDao.getAll().map { it.toDomain() }
 
-    override suspend fun addSettlement(settlement: Settlement): Long = db.withTransaction {
-        val expense = dao.getById(settlement.expenseId)
-            ?: throw NotFoundException("expense ${settlement.expenseId}")
-        if (!expense.expense.companyApproved) {
-            throw ValidationException(listOf(ValidationIssue(ValidationField.EXPENSE_HAS_SETTLEMENTS)))
-        }
-        val alreadySettled = settlementDao.totalForExpense(settlement.expenseId)
-        val issues = Validator.settlement(
-            additionalToman = settlement.amountToman,
-            amountToman = expense.expense.amountToman,
-            alreadySettledToman = alreadySettled,
-        )
-        if (issues.isNotEmpty()) throw ValidationException(issues)
-        val entity = settlement.copy(
-            id = 0L,
-            uuid = settlement.uuid.ifBlank { UUID.randomUUID().toString() },
-            createdAt = if (settlement.createdAt == 0L) clock.nowEpochMilli() else settlement.createdAt,
-        ).toEntity()
-        settlementDao.upsert(entity)
-    }
-
-    override suspend fun updateSettlement(settlement: Settlement) = db.withTransaction {
-        val existing = settlementDao.getById(settlement.id)
-            ?: throw NotFoundException("settlement " + settlement.id)
-        val expense = dao.getById(existing.expenseId)
-            ?: throw NotFoundException("expense " + existing.expenseId)
-        if (!expense.expense.companyApproved) {
-            throw ValidationException(listOf(ValidationIssue(ValidationField.EXPENSE_HAS_SETTLEMENTS)))
-        }
-        val alreadySettled = settlementDao.totalForExpense(existing.expenseId) - existing.amountToman
-        val issues = Validator.settlement(
-            additionalToman = settlement.amountToman,
-            amountToman = expense.expense.amountToman,
-            alreadySettledToman = alreadySettled,
-        )
-        if (issues.isNotEmpty()) throw ValidationException(issues)
-        settlementDao.upsert(
-            settlement.copy(expenseId = existing.expenseId, uuid = existing.uuid, createdAt = existing.createdAt)
-                .toEntity(),
-        )
-        Unit
-    }
-
-    override suspend fun allocateCompanyPayment(
+    override suspend fun recordCompanyPayment(
         amountToman: Long,
         dateEpochDay: Long,
         receiptReference: String,
@@ -214,7 +160,7 @@ class ExpenseRepositoryImpl @Inject constructor(
         val existing = companyPaymentDao.getById(payment.id)
             ?: throw NotFoundException("company payment ${payment.id}")
         if (payment.amountToman <= 0L) {
-            throw ValidationException(listOf(ValidationIssue(ValidationField.SETTLEMENT_AMOUNT)))
+            throw ValidationException(listOf(ValidationIssue(ValidationField.COMPANY_PAYMENT_AMOUNT)))
         }
         val receipt = payment.receiptReference.trim()
         val description = receipt.ifBlank { existing.note }
@@ -255,5 +201,4 @@ class ExpenseRepositoryImpl @Inject constructor(
         Unit
     }
 
-    override suspend fun deleteSettlement(id: Long) = settlementDao.deleteById(id)
 }

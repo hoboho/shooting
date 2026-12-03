@@ -159,28 +159,6 @@ data class ExpenseEntity(
     val companyApproved: Boolean = true,
 )
 
-@Entity(
-    tableName = "settlements",
-    foreignKeys = [
-        ForeignKey(
-            entity = ExpenseEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["expenseId"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-    indices = [Index(value = ["uuid"], unique = true), Index(value = ["expenseId"])],
-)
-data class SettlementEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String = "",
-    val expenseId: Long,
-    val amountToman: Long,
-    val dateEpochDay: Long,
-    val note: String = "",
-    val createdAt: Long = 0L,
-)
-
 @Entity(tableName = "company_payments", indices = [Index(value = ["uuid"], unique = true), Index(value = ["dateEpochDay"])])
 data class CompanyPaymentEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,

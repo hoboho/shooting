@@ -224,7 +224,13 @@ object ReportSpecBuilder {
                 // Money is a separate block, never combined with length values.
                 add(
                     PdfBlock.KeyValueList(
-                        nonEmptyInfoRows(listOf(ReportText.TOTAL_EXPENSES to money(report.totalExpensesToman, currencyUnit))),
+                        nonEmptyInfoRows(buildList {
+                            add(ReportText.TOTAL_EXPENSES to money(report.totalExpensesToman, currencyUnit))
+                            if (report.includesCompanyReceipts) {
+                                add(ReportText.TOTAL_RECEIVED to money(report.receivedToman, currencyUnit))
+                                add(ReportText.TOTAL_OUTSTANDING to money(report.outstandingToman, currencyUnit))
+                            }
+                        }),
                     ),
                 )
                 add(PdfBlock.Paragraph(ReportText.LENGTH_NOTE, style = PdfTextStyle.Small))

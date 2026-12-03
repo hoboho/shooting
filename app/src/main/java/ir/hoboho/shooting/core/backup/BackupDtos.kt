@@ -6,7 +6,6 @@ import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
@@ -150,7 +149,6 @@ data class BackupData(
     val cableTypes: List<CableType> = emptyList(),
     val categories: List<ExpenseCategory> = emptyList(),
     val expenses: List<Expense> = emptyList(),
-    val settlements: List<Settlement> = emptyList(),
     val companyPayments: List<CompanyPayment> = emptyList(),
     // null denotes a legacy file with no ledger history.
     val cashLedger: List<CashLedgerDto>? = null,
@@ -163,10 +161,9 @@ data class BackupCounts(
     val cableTypes: Int = 0,
     val categories: Int = 0,
     val expenses: Int = 0,
-    val settlements: Int = 0,
     val companyPayments: Int = 0,
 ) {
-    val total: Int get() = projects + workdays + operations + cableTypes + categories + expenses + settlements + companyPayments
+    val total: Int get() = projects + workdays + operations + cableTypes + categories + expenses + companyPayments
 
     companion object {
         fun from(payload: BackupPayload) = BackupCounts(
@@ -176,8 +173,7 @@ data class BackupCounts(
             cableTypes = payload.cableTypes.size,
             categories = payload.categories.size,
             expenses = payload.expenses.size,
-            settlements = payload.settlements.size,
-            companyPayments = payload.companyPayments.size,
+            companyPayments = payload.companyPayments.size + payload.settlements.size,
         )
 
         fun from(data: BackupData) = BackupCounts(
@@ -187,7 +183,6 @@ data class BackupCounts(
             cableTypes = data.cableTypes.size,
             categories = data.categories.size,
             expenses = data.expenses.size,
-            settlements = data.settlements.size,
             companyPayments = data.companyPayments.size,
         )
     }

@@ -8,7 +8,6 @@ import ir.hoboho.shooting.data.local.ExpenseEntity
 import ir.hoboho.shooting.data.local.ExpenseRow
 import ir.hoboho.shooting.data.local.OperationEntity
 import ir.hoboho.shooting.data.local.ProjectEntity
-import ir.hoboho.shooting.data.local.SettlementEntity
 import ir.hoboho.shooting.data.local.WorkdayDetailRow
 import ir.hoboho.shooting.data.local.WorkdayEntity
 import ir.hoboho.shooting.data.local.WorkdayRow
@@ -20,7 +19,6 @@ import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
@@ -143,8 +141,6 @@ fun ExpenseRow.toDomain() = Expense(
     projectName = projectName,
     workdayId = expense.workdayId,
     companyApproved = expense.companyApproved,
-    settledAmountToman = settledAmountToman,
-    settlementCount = settlementCount,
     createdAt = expense.createdAt,
     updatedAt = expense.updatedAt,
 )
@@ -162,14 +158,6 @@ fun Expense.toEntity() = ExpenseEntity(
     companyApproved = companyApproved,
     createdAt = createdAt,
     updatedAt = updatedAt,
-)
-
-fun SettlementEntity.toDomain() = Settlement(
-    id, uuid, expenseId, amountToman, dateEpochDay, note, createdAt,
-)
-
-fun Settlement.toEntity() = SettlementEntity(
-    id, uuid, expenseId, amountToman, dateEpochDay, note, createdAt,
 )
 
 fun CompanyPaymentEntity.toDomain() = CompanyPayment(

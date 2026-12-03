@@ -10,7 +10,7 @@ import androidx.room.RoomDatabase
  * used. Every future schema change must ship an explicit, additive `Migration`
  * registered in `di/Migrations.kt`; `room.schemaLocation` exports the current
  * JSON schema. Historical schemas and full upgrade validation still need to be
- * recovered and tested. Migrations 1–6 are explicit; no destructive fallback
+ * recovered and tested. Migrations 1–7 are explicit; no destructive fallback
  * is configured.
  */
 @Database(
@@ -21,12 +21,11 @@ import androidx.room.RoomDatabase
         OperationEntity::class,
         ExpenseCategoryEntity::class,
         ExpenseEntity::class,
-        SettlementEntity::class,
         CompanyPaymentEntity::class,
         CashLedgerEntryEntity::class,
         AppSettingEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class ShootingDatabase : RoomDatabase() {
@@ -37,7 +36,6 @@ abstract class ShootingDatabase : RoomDatabase() {
     abstract fun operationDao(): OperationDao
     abstract fun expenseCategoryDao(): ExpenseCategoryDao
     abstract fun expenseDao(): ExpenseDao
-    abstract fun settlementDao(): SettlementDao
     abstract fun companyPaymentDao(): CompanyPaymentDao
     abstract fun cashLedgerDao(): CashLedgerDao
     abstract fun appSettingDao(): AppSettingDao

@@ -37,8 +37,6 @@ import ir.hoboho.shooting.domain.backup.RestoreStrategy
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
-import ir.hoboho.shooting.domain.model.SettlementStatus
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
@@ -53,7 +51,7 @@ import java.io.File
 
 /**
  * End-to-end on-device verification of the workflows the brief calls out:
- * daily reporting (including a reversed reel), partial/full settlements,
+ * daily reporting (including a reversed reel), company receipts and ledger reconciliation,
  * separation of length and money, all three PDF exports and a versioned,
  * previewed backup/restore round trip.
  *
@@ -92,14 +90,14 @@ class WorkflowIntegrationTest {
     )
 
     private fun expenses() = ExpenseRepositoryImpl(
-        db, db.expenseDao(), db.settlementDao(), db.expenseCategoryDao(), db.companyPaymentDao(), db.cashLedgerDao(), clock,
+        db, db.expenseDao(), db.expenseCategoryDao(), db.companyPaymentDao(), db.cashLedgerDao(), clock,
     )
 
     private fun references() = ReferenceRepositoryImpl(db.cableTypeDao(), db.expenseCategoryDao())
 
     private fun backups() = BackupRepositoryImpl(
         db, db.projectDao(), db.workdayDao(), db.operationDao(), db.cableTypeDao(),
-        db.expenseCategoryDao(), db.expenseDao(), db.settlementDao(), db.companyPaymentDao(), db.cashLedgerDao(), db.appSettingDao(),
+        db.expenseCategoryDao(), db.expenseDao(), db.companyPaymentDao(), db.cashLedgerDao(), db.appSettingDao(),
     )
 
     private fun settings() = SettingsRepositoryImpl(db.appSettingDao())

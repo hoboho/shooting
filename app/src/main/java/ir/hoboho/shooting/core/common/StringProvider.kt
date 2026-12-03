@@ -31,9 +31,7 @@ class StringProvider @Inject constructor(
             ValidationField.CABLE_TYPE -> R.string.msg_cable_type_required
             ValidationField.EXPENSE_AMOUNT -> R.string.msg_expense_amount_required
             ValidationField.EXPENSE_CATEGORY -> R.string.msg_expense_category_required
-            ValidationField.EXPENSE_HAS_SETTLEMENTS -> R.string.msg_expense_has_settlements
-            ValidationField.SETTLEMENT_AMOUNT -> R.string.msg_settlement_positive
-            ValidationField.SETTLEMENT_EXCEEDS_OUTSTANDING -> R.string.msg_settlement_exceeds
+            ValidationField.COMPANY_PAYMENT_AMOUNT -> R.string.msg_expense_amount_required
         },
     )
 }

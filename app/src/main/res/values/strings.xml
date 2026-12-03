@@ -80,7 +80,7 @@
     <string name="dashboard_view_operations">نمایش همه اجراها</string>
     <string name="dashboard_recent_operations">آخرین اجراها</string>
     <string name="dashboard_period_length">طول شوتینگ بازه</string>
-    <string name="dashboard_outstanding">طلب تسویه نشده از شرکت</string>
+    <string name="dashboard_outstanding">مانده طلب از شرکت</string>
     <string name="dashboard_quick_workday">ثبت گزارش روزانه</string>
     <string name="dashboard_quick_report">مشاهده گزارش‌ها</string>
     <string name="dashboard_this_month">ماه جاری</string>
@@ -131,7 +131,7 @@
     <string name="expense_approved">تاییدشده</string>
     <string name="expense_not_approved">تاییدنشده</string>
     <string name="expense_company_payment">ثبت دریافتی</string>
-    <string name="expense_company_payment_note">پرداخت شرکت — تخصیص خودکار FIFO</string>
+    <string name="expense_company_payment_note">دریافتی شرکت</string>
     <string name="expense_amount">مبلغ</string>
     <string name="expense_category">دسته‌بندی</string>
     <string name="expense_date">تاریخ</string>
@@ -142,9 +142,6 @@
     <string name="expense_overview">نمای کلی هزینه‌ها</string>
     <string name="msg_expense_amount_required">مبلغ هزینه را وارد کنید.</string>
     <string name="msg_expense_category_required">دسته‌بندی را انتخاب کنید.</string>
-    <string name="msg_expense_has_settlements">ابتدا تسویه‌های این هزینه را حذف کنید.</string>
-    <string name="msg_settlement_positive">مبلغ تسویه باید بزرگ‌تر از صفر باشد.</string>
-    <string name="msg_settlement_exceeds">مبلغ تسویه بیشتر از مانده طلب است.</string>
     <string name="expense_delete_message">با حذف هزینه، اطلاعات آن از گزارش‌ها حذف می شود. ادامه می دهید؟</string>
 
     <!-- Reports -->
@@ -199,7 +196,7 @@
     <string name="backup_legacy_warning">این فایل قدیمی وضعیت تایید هزینه و تاریخچهٔ کامل دفتر نقدی را ذخیره نکرده است؛ پیش از بازیابی، اطلاعات مالی را بررسی کنید.</string>
     <string name="backup_restore_conflict">اطلاعات پشتیبان با داده‌های فعلی سازگار نیست؛ بازیابی اعمال نشد.</string>
     <string name="backup_exported_at">تاریخ ایجاد</string>
-    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | تسویه‌ها: %5$s</string>
+    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | دریافتی‌ها: %5$s</string>
     <string name="backup_strategy">روش بازیابی</string>
     <string name="backup_strategy_add_only">فقط افزودن (داده های فعلی تغییر نمی کنند)</string>
     <string name="backup_strategy_merge">ادغام و به روز رسانی موارد همسان</string>

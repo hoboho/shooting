@@ -14,7 +14,6 @@ import ir.hoboho.shooting.data.local.ExpenseCategoryDao
 import ir.hoboho.shooting.data.local.ExpenseDao
 import ir.hoboho.shooting.data.local.OperationDao
 import ir.hoboho.shooting.data.local.ProjectDao
-import ir.hoboho.shooting.data.local.SettlementDao
 import ir.hoboho.shooting.data.local.ShootingDatabase
 import ir.hoboho.shooting.data.local.WorkdayDao
 import ir.hoboho.shooting.data.mapper.toDomain
@@ -43,7 +42,6 @@ class BackupRepositoryImpl @Inject constructor(
     private val cableTypeDao: CableTypeDao,
     private val categoryDao: ExpenseCategoryDao,
     private val expenseDao: ExpenseDao,
-    private val settlementDao: SettlementDao,
     private val companyPaymentDao: CompanyPaymentDao,
     private val cashLedgerDao: CashLedgerDao,
     private val settingDao: AppSettingDao,
@@ -54,8 +52,6 @@ class BackupRepositoryImpl @Inject constructor(
         val projectNames = projects.associate { it.id to it.name }
         val categories = categoryDao.getAll().map { it.toDomain() }
         val categoryNames = categories.associate { it.id to it.name }
-        val settlements = settlementDao.getAll().map { it.toDomain() }
-        val settledByExpense = settlements.groupBy { it.expenseId }
         val workdays = workdayDao.getAll().map { entity ->
             Workday(
                 id = entity.id, uuid = entity.uuid, projectId = entity.projectId,
@@ -77,8 +73,6 @@ class BackupRepositoryImpl @Inject constructor(
                 projectId = entity.projectId,
                 projectName = entity.projectId?.let { projectNames[it] },
                 workdayId = entity.workdayId,
-                settledAmountToman = settledByExpense[entity.id]?.sumOf { it.amountToman } ?: 0L,
-                settlementCount = settledByExpense[entity.id]?.size ?: 0,
                 createdAt = entity.createdAt, updatedAt = entity.updatedAt,
                 companyApproved = entity.companyApproved,
             )
@@ -93,7 +87,6 @@ class BackupRepositoryImpl @Inject constructor(
             cableTypes = cableTypeDao.getAll().map { it.toDomain() },
             categories = categories,
             expenses = expenses,
-            settlements = settlements,
             companyPayments = payments,
             cashLedger = ledger,
         )
@@ -132,7 +125,6 @@ class BackupRepositoryImpl @Inject constructor(
             val existingLedgerRows = if (existingData == null) emptyList() else cashLedgerDao.getAll()
             if (strategy == RestoreStrategy.REPLACE) {
                 // Child-first order keeps every FK satisfied.
-                settlementDao.deleteAll()
                 companyPaymentDao.deleteAll()
                 cashLedgerDao.deleteAll()
                 operationDao.deleteAll()
@@ -282,29 +274,6 @@ class BackupRepositoryImpl @Inject constructor(
                 importedPayments++
             }
 
-            var importedSettlements = 0
-            for (settlement in data.settlements) {
-                val expenseUuid = expenseUuidById[settlement.expenseId]
-                    ?: throw BackupIntegrityException("Settlement has no expense: ${settlement.uuid}")
-                val expenseId = expenseIds[expenseUuid]
-                    ?: throw BackupIntegrityException("Unknown expense: $expenseUuid")
-                val existing = settlementDao.getByUuid(settlement.uuid)
-                if (existing != null && !overwrite) continue
-                settlementDao.upsert(
-                    settlement.copy(id = existing?.id ?: 0L, expenseId = expenseId).toEntity(),
-                )
-                importedSettlements++
-            }
-            // Final invariant: settlements never exceed the expense amount.
-            for ((uuid, id) in expenseIds) {
-                val expense = expenseDao.getById(id)?.expense
-                    ?: throw BackupIntegrityException("Missing expense $uuid")
-                val settled = settlementDao.totalForExpense(id)
-                if (settled > expense.amountToman || (settled > 0L && !expense.companyApproved)) {
-                    throw BackupIntegrityException("Settlements exceed expense $uuid")
-                }
-            }
-
             data.cashLedger?.let { incoming ->
                 val oldLedger = existingData?.cashLedger.orEmpty()
                 val oldByUuid = oldLedger.associateBy { it.uuid }
@@ -361,7 +330,7 @@ class BackupRepositoryImpl @Inject constructor(
                     ) throw BackupIntegrityException("Missing ledger for expense ${expense.uuid}")
                 }
                 for (payment in data.companyPayments) {
-                    if (payment.uuid !in paymentUuids &&
+                    if (!payment.uuid.startsWith("legacy-settlement-") && payment.uuid !in paymentUuids &&
                         data.cashLedger.none { it.originType == "RECEIPT" && it.originUuid == payment.uuid }
                     ) throw BackupIntegrityException("Missing ledger for payment ${payment.uuid}")
                 }
@@ -401,7 +370,6 @@ class BackupRepositoryImpl @Inject constructor(
                 cableTypes = data.cableTypes.size,
                 categories = data.categories.size,
                 expenses = data.expenses.size,
-                settlements = importedSettlements,
                 companyPayments = importedPayments,
             )
         }

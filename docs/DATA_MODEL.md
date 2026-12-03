@@ -7,10 +7,10 @@
 | تاریخ | `Long` = Gregorian `epochDay` | تبدیل به جلالی فقط هنگام نمایش/گزارش |
 | مبلغ | `Long` = تومانِ عدد صحیح | بدون `Float`/`Double`، بدون ریال، بدون تبدیل خاموش |
 | طول | `Int` متر | `L = abs(endMeter − startMeter)`، جمع با حساب `Long` و بررسی سرریز |
-| هویت پایدار | `String uuid` | پروژه، گزارش، عملیات، هزینه، تسویه و دریافتی؛ داده‌های مرجع با کلید طبیعی تطبیق می‌یابند |
-| وضعیت | مشتقشده | `SettlementStatus` و مبالغ تسویه شده از روی ردیف ها محاسبه می شوند، کش نمی شوند |
+| هویت پایدار | `String uuid` | پروژه، گزارش، عملیات، هزینه و دریافتی؛ داده‌های مرجع با کلید طبیعی تطبیق می‌یابند |
+| وضعیت مالی | تجمیعی | مانده طلب از جمع هزینه‌های تأییدشده منهای جمع دریافتی‌های شرکت محاسبه می‌شود؛ تخصیص به هزینه نداریم |
 
-## جداول (Room v6، `shooting.db`)
+## جداول (Room v7، `shooting.db`)
 
 | جدول | ستون های کلیدی | محدودیت ها |
 | --- | --- | --- |
@@ -20,7 +20,6 @@
 | `operations` | `id`, `uuid`, `workdayId`, `startType`, `startCode`, `startMeter`, `endType`, `endCode`, `endMeter`, `cableTypeId`, `lengthMeters`, timestamps | FK→workdays `CASCADE`، FK→cable_types `RESTRICT` |
 | `expense_categories` | `id`, `name`, `active`, `sortOrder` | ایندکس یکتا `name` |
 | `expenses` | `id`, `uuid`, `dateEpochDay`, `categoryId`, `amountToman`, `description`, `receiptReference`, `projectId?`, `workdayId?`, `companyApproved`, timestamps | FK→categories `RESTRICT`، →projects/workdays `SET_NULL` |
-| `settlements` | `id`, `uuid`, `expenseId`, `amountToman`, `dateEpochDay`, `note`, `createdAt` | FK→expenses `CASCADE` |
 | `company_payments` | `id`, `uuid`, `amountToman`, `dateEpochDay`, `receiptReference`, `note`, `createdAt` | ایندکس یکتا روی `uuid` |
 | `cash_ledger` | `id`, `uuid`, `idempotencyKey`, `originType`, `originId`, `amountToman`, `dateEpochDay`, `description`, `createdAt`, `reversalOfEntryId?` | ایندکس یکتا روی `idempotencyKey`؛ گردش مثبت یا منفی نقدی |
 | `app_settings` | `key` (PK), `value` | `theme_mode`, `default_project_id`, `last_backup_epoch_milli` |
@@ -41,19 +40,21 @@
 L(operation)          = abs(endMeter - startMeter)      // اختلاف منفی مجاز
 DailyTotal(workday)   = Σ L(operation)
 PeriodTotal           = Σ DailyTotal(workday در بازه/فیلتر پروژه)
-TotalSettlements      = Σ settlement.amountToman
-Outstanding(expense)  = amountToman - TotalSettlements(expense) برای هزینهٔ تأییدشده؛ وگرنه ۰
-PeriodOutstanding     = Σ Outstanding(expense) در بازه و فیلتر
+TotalApprovedExpenses = Σ expense.amountToman برای هزینه‌های تأییدشده
+TotalCompanyReceipts  = Σ company_payment.amountToman
+Outstanding           = TotalApprovedExpenses - TotalCompanyReceipts
+PeriodOutstanding     = Σ هزینه‌های تأییدشده در بازه - Σ دریافتی‌های همان بازه
+ProjectPeriodBalance   = فقط هزینه‌های پروژه؛ دریافتی شرکت پروژه‌محور نیست و کسر نمی‌شود
 ```
 
 * `CableLengthRow` طول و تعداد عملیات ها را به تفکیک نوع کابل نگه می دارد؛
  `PeriodReport.cableBreakdown` و جدول PDF از آن ساخته می شوند.
-* اعتبارسنجی هزینه/تسویه: مبلغ > ۰، دسته معتبر، تسویه ≤ مانده.
-* حذف هزینه ای که تسویه دارد با `EXPENSE_HAS_SETTLEMENTS` رد می شود.
+* اعتبارسنجی هزینه و دریافتی: مبلغ > ۰؛ دریافتی به هزینه‌ای تخصیص داده نمی‌شود.
+* حذف یا ویرایش هزینه از طریق گردش برگشتی و ثبت مجدد در دفترکل منعکس می‌شود.
 * با حذف گزارش یا پروژه، FK مربوط در هزینه `SET_NULL` می‌شود و هزینه باقی می‌ماند.
 * `Workday.operations` از `WorkdayDetailRow` (`@Relation`) خوانده می شود؛
  `WorkdayRow` برای لیست ها فقط نام پروژه را join می کند.
-* `ExpenseRow` مبالغ تسویه شده و تعداد تسویه ها را با subquery محاسبه می کند
+* `ExpenseRow` فقط هزینه را با نام دسته و پروژه پیوند می‌دهد؛ مانده مالی از هزینه‌ها و دریافتی‌ها محاسبه می‌شود
  (ستون کششدهٔ مستعد ناهماهنگی وجود ندارد).
 
 > پشتیبان گیری خودکار ابری سیستمعامل غیر فعال است (`allowBackup=false`)؛ صادرات
@@ -61,14 +62,14 @@ PeriodOutstanding     = Σ Outstanding(expense) در بازه و فیلتر
 
 ## مهاجرت‌ها
 
-نسخهٔ فعلی پایگاه داده **۶** است. `Migrations.ALL` مسیرهای صریح ۱→۲، ۲→۳،
-۳→۴، ۴→۵ و ۵→۶ را ثبت می‌کند و fallback مخرب استفاده نمی‌شود. مهاجرت ۴→۵
-ایندکس یکتای پروژه/تاریخ را حذف می‌کند و ۵→۶ جدول دفتر نقدی را ایجاد و از
-دریافتی‌ها و هزینه‌های تأییدشده مقداردهی می‌کند.
+نسخهٔ فعلی پایگاه داده **۷** است. `Migrations.ALL` مسیرهای صریح ۱→۲، ۲→۳،
+۳→۴، ۴→۵، ۵→۶ و ۶→۷ را ثبت می‌کند و fallback مخرب استفاده نمی‌شود. مهاجرت ۴→۵ ایندکس یکتای پروژه/تاریخ را حذف می‌کند؛ ۵→۶ دفتر نقدی را از
+دریافتی‌ها و هزینه‌های تأییدشده مقداردهی می‌کند؛ ۶→۷ رکوردهای تسویهٔ قدیمی را
+به دریافتی‌های شرکت و گردش‌های مثبت دفترکل تبدیل کرده و جدول تسویه را حذف می‌کند.
 
-خروجی KSP فعلی اسکیمای نسخهٔ ۶ را تولید می‌کند؛ JSON هیچ نسخه‌ای در مخزن ثبت
+خروجی KSP فعلی اسکیمای نسخهٔ ۷ را تولید می‌کند؛ JSON هیچ نسخه‌ای در مخزن ثبت
 نشده است. بازیابی اسکیماهای تاریخی معتبر و افزودن آزمون `MigrationTestHelper`
-برای مسیرهای واقعی ارتقا هنوز لازم است. `DatabaseSchemaTest` پایگاه جدید v6 را
+برای مسیرهای واقعی ارتقا هنوز لازم است. `DatabaseSchemaTest` پایگاه جدید v7 را
 بررسی می‌کند و `LegacyFatCodeMigrationTest` و `CashLedgerMigrationTest` فقط SQL
 مهاجرت‌های ۳→۴ و ۵→۶ را روی جداول حداقلی اجرا می‌کنند؛ هیچ‌یک آزمون کامل ارتقا نیست. روند پیشنهادی و جزئیات در
 [`app/schemas/README.md`](../app/schemas/README.md) آمده است.

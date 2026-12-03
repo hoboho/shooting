@@ -11,7 +11,6 @@ import ir.hoboho.shooting.domain.model.CashLedgerEntry
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
@@ -52,20 +51,13 @@ interface ExpenseRepository {
     suspend fun getAllExpenses(): List<Expense>
     suspend fun save(expense: Expense): Long
     suspend fun delete(id: Long)
-    fun observeSettlements(expenseId: Long): Flow<List<Settlement>>
-    fun observeAllSettlements(): Flow<List<Settlement>>
-    suspend fun getAllSettlements(): List<Settlement>
     fun observeCashLedger(): Flow<List<CashLedgerEntry>>
     fun observeCashPosition(): Flow<CashPosition>
     fun observeCompanyPayments(): Flow<List<CompanyPayment>>
     suspend fun getAllCompanyPayments(): List<CompanyPayment>
-    /** Validates against the outstanding balance inside a transaction. */
-    suspend fun addSettlement(settlement: Settlement): Long
-    suspend fun updateSettlement(settlement: Settlement)
-    suspend fun allocateCompanyPayment(amountToman: Long, dateEpochDay: Long, receiptReference: String, note: String): Long
+    suspend fun recordCompanyPayment(amountToman: Long, dateEpochDay: Long, receiptReference: String, note: String): Long
     suspend fun updateCompanyPayment(payment: CompanyPayment)
     suspend fun deleteCompanyPayment(id: Long)
-    suspend fun deleteSettlement(id: Long)
 }
 
 interface ReferenceRepository {

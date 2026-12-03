@@ -134,7 +134,7 @@ fun ExpensesScreen(
             },
             confirmButton = {
                 TextButton(enabled = !paymentSaving, onClick = {
-                    viewModel.allocateCompanyPayment(paymentAmount, paymentDateEpochDay, paymentReceiptReference)
+                    viewModel.recordCompanyPayment(paymentAmount, paymentDateEpochDay, paymentReceiptReference)
                 }) { Text(stringResource(R.string.action_confirm)) }
             },
             dismissButton = {
@@ -267,6 +267,8 @@ fun ExpensesScreen(
                         label = stringResource(R.string.label_total_company_payments),
                         value = NumberFormatter.formatMoney(totalReceived, currencyUnit),
                     )
+                    StatRow("مانده طلب از شرکت",
+                        NumberFormatter.formatMoney(overview.outstandingToman, currencyUnit), emphasised = true)
                     StatRow("موجودی صندوق پروژه",
                         NumberFormatter.formatMoney(cashPosition.cashboxBalanceToman, currencyUnit), emphasised = true)
                 }

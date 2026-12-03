@@ -19,7 +19,6 @@ import ir.hoboho.shooting.domain.backup.RestoreStrategy
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
-import ir.hoboho.shooting.domain.model.Settlement
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
 import kotlinx.coroutines.runBlocking
@@ -57,11 +56,11 @@ class ShootingDatabaseTest {
         db, db.workdayDao(), db.operationDao(), db.projectDao(), db.cableTypeDao(), clock,
     )
     private fun expenses() = ExpenseRepositoryImpl(
-        db, db.expenseDao(), db.settlementDao(), db.expenseCategoryDao(), db.companyPaymentDao(), db.cashLedgerDao(), clock,
+        db, db.expenseDao(), db.expenseCategoryDao(), db.companyPaymentDao(), db.cashLedgerDao(), clock,
     )
     private fun backups() = BackupRepositoryImpl(
         db, db.projectDao(), db.workdayDao(), db.operationDao(), db.cableTypeDao(),
-        db.expenseCategoryDao(), db.expenseDao(), db.settlementDao(), db.companyPaymentDao(), db.cashLedgerDao(), db.appSettingDao(),
+        db.expenseCategoryDao(), db.expenseDao(), db.companyPaymentDao(), db.cashLedgerDao(), db.appSettingDao(),
     )
 
     @Test
@@ -118,28 +117,15 @@ class ShootingDatabaseTest {
     }
 
     @Test
-    fun legacySettlements_doNotBlockExpenseDeletion() = runBlocking {
+    fun deletingApprovedExpense_postsACompensatingLedgerEntry() = runBlocking {
         val categoryId = db.expenseCategoryDao().getAll().first().id
         val expenseId = expenses().save(
             Expense(dateEpochDay = 20_000L, categoryId = categoryId, amountToman = 1_000L, companyApproved = true),
         )
-        expenses().addSettlement(Settlement(expenseId = expenseId, amountToman = 400L, dateEpochDay = 20_001L))
-        assertThat(expenses().getExpense(expenseId)!!.settledAmountToman).isEqualTo(400L)
-        assertThat(expenses().getExpense(expenseId)!!.outstandingToman).isEqualTo(600L)
-
-        var rejected = false
-        try {
-            expenses().addSettlement(
-                Settlement(expenseId = expenseId, amountToman = 601L, dateEpochDay = 20_002L),
-            )
-        } catch (e: ValidationException) {
-            rejected = true
-        }
-        assertThat(rejected).isTrue()
-        assertThat(expenses().getExpense(expenseId)!!.settledAmountToman).isEqualTo(400L)
-
+        assertThat(expenses().observeCashPosition().first().cashboxBalanceToman).isEqualTo(-1_000L)
         expenses().delete(expenseId)
         assertThat(expenses().getExpense(expenseId)).isNull()
+        assertThat(expenses().observeCashPosition().first().cashboxBalanceToman).isEqualTo(0L)
     }
 
     @Test
@@ -155,13 +141,13 @@ class ShootingDatabaseTest {
             Expense(dateEpochDay = 20_002L, categoryId = categoryId, amountToman = 2_000L, companyApproved = false),
         )
 
-        expenses().allocateCompanyPayment(1_250L, 20_003L, "RCPT-001", "واریز شرکت")
+        expenses().recordCompanyPayment(1_250L, 20_003L, "RCPT-001", "واریز شرکت")
         assertThat(expenses().getAllCompanyPayments().single().receiptReference).isEqualTo("RCPT-001")
         assertThat(expenses().getAllCompanyPayments().single().amountToman).isEqualTo(1_250L)
-        assertThat(expenses().getExpense(oldestId)!!.settledAmountToman).isEqualTo(0L)
-        assertThat(expenses().getExpense(nextId)!!.settledAmountToman).isEqualTo(0L)
-        assertThat(expenses().getExpense(unapprovedId)!!.settledAmountToman).isEqualTo(0L)
-        assertThat(expenses().getAllSettlements()).isEmpty()
+        assertThat(expenses().observeCashPosition().first().cashboxBalanceToman).isEqualTo(-1_250L)
+        assertThat(expenses().getExpense(oldestId)!!.amountToman).isEqualTo(1_000L)
+        assertThat(expenses().getExpense(nextId)!!.amountToman).isEqualTo(1_500L)
+        assertThat(expenses().getExpense(unapprovedId)!!.companyApproved).isFalse()
     }
 
     @Test
@@ -171,14 +157,13 @@ class ShootingDatabaseTest {
             Expense(dateEpochDay = 20_100L, categoryId = categoryId, amountToman = 500L, companyApproved = true),
         )
 
-        expenses().allocateCompanyPayment(1_500L, 20_101L, "RCPT-OVER", "پیش‌پرداخت شرکت")
+        expenses().recordCompanyPayment(1_500L, 20_101L, "RCPT-OVER", "پیش‌پرداخت شرکت")
 
         assertThat(expenses().getAllCompanyPayments()).hasSize(1)
         assertThat(expenses().getAllCompanyPayments().single().amountToman).isEqualTo(1_500L)
         assertThat(expenses().getAllCompanyPayments().single().receiptReference).isEqualTo("RCPT-OVER")
-        assertThat(expenses().getExpense(expenseId)!!.settledAmountToman).isEqualTo(0L)
-        assertThat(expenses().getExpense(expenseId)!!.outstandingToman).isEqualTo(500L)
-        assertThat(expenses().getAllSettlements()).isEmpty()
+        assertThat(expenses().getExpense(expenseId)!!.amountToman).isEqualTo(500L)
+        assertThat(expenses().observeCashPosition().first().cashboxBalanceToman).isEqualTo(1_000L)
 
         val snapshot = backups().snapshot()
         assertThat(snapshot.companyPayments).hasSize(1)
@@ -211,7 +196,7 @@ class ShootingDatabaseTest {
     fun cashLedger_postsOnlyApprovedExpenses_andUsesCompensatingEntries() = runBlocking {
         val categoryId = db.expenseCategoryDao().getAll().first().id
         val repository = expenses()
-        repository.allocateCompanyPayment(
+        repository.recordCompanyPayment(
             amountToman = 10_000_000L,
             dateEpochDay = 20_100L,
             receiptReference = "ADV-100",
@@ -259,7 +244,7 @@ class ShootingDatabaseTest {
         val expenseId = repo.save(Expense(dateEpochDay = 20_000L, categoryId = categoryId, amountToman = 100L, companyApproved = true))
         val original = repo.getExpense(expenseId)!!
         repo.save(original.copy(amountToman = 150L))
-        repo.allocateCompanyPayment(200L, 20_001L, "receipt", "")
+        repo.recordCompanyPayment(200L, 20_001L, "receipt", "")
         val removedId = repo.save(Expense(dateEpochDay = 20_002L, categoryId = categoryId, amountToman = 25L, companyApproved = true))
         repo.delete(removedId)
         repo.save(Expense(dateEpochDay = 20_003L, categoryId = categoryId, amountToman = 40L, companyApproved = false))
@@ -312,7 +297,7 @@ class ShootingDatabaseTest {
     @Test
     fun companyPayment_editAndDeleteAtomicallySynchronizeOnlyItsReceiptLedgerEntry() = runBlocking {
         val repository = expenses()
-        val paymentId = repository.allocateCompanyPayment(
+        val paymentId = repository.recordCompanyPayment(
             amountToman = 1_200L,
             dateEpochDay = 20_200L,
             receiptReference = "REC-OLD",

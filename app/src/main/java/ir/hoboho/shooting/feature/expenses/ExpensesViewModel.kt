@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -41,9 +41,9 @@ class ExpensesViewModel @Inject constructor(
     val companyPayments: StateFlow<List<CompanyPayment>> = repository.observeCompanyPayments()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val overview: StateFlow<ExpenseOverview> = expenses
-        .map { ExpenseCalculator.overview(it.filter { expense -> expense.companyApproved }) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExpenseOverview())
+    val overview: StateFlow<ExpenseOverview> = combine(expenses, companyPayments) { rows, receipts ->
+        ExpenseCalculator.overview(rows, receipts)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExpenseOverview())
 
     private val _paymentSaving = MutableStateFlow(false)
     val paymentSaving: StateFlow<Boolean> = _paymentSaving.asStateFlow()
@@ -53,7 +53,7 @@ class ExpensesViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    fun allocateCompanyPayment(amountText: String, dateEpochDay: Long, receiptReference: String) {
+    fun recordCompanyPayment(amountText: String, dateEpochDay: Long, receiptReference: String) {
         if (_paymentSaving.value) return
         _paymentSaving.value = true
         viewModelScope.launch {
@@ -64,10 +64,10 @@ class ExpensesViewModel @Inject constructor(
                 if (amount == null || amount <= 0L) {
                     _error.value = if (unit == ir.hoboho.shooting.domain.model.CurrencyUnit.RIAL && entered != null && entered % 10L != 0L)
                         "مبلغ ریالی باید مضرب ۱۰ باشد."
-                    else strings.get(ir.hoboho.shooting.R.string.msg_settlement_positive)
+                    else strings.get(ir.hoboho.shooting.R.string.msg_expense_amount_required)
                     return@launch
                 }
-                repository.allocateCompanyPayment(
+                repository.recordCompanyPayment(
                     amountToman = amount, dateEpochDay = dateEpochDay,
                     receiptReference = receiptReference.trim(),
                     note = strings.get(ir.hoboho.shooting.R.string.expense_company_payment_note),
@@ -92,7 +92,7 @@ class ExpensesViewModel @Inject constructor(
                 if (amount == null || amount <= 0L) {
                     _error.value = if (unit == ir.hoboho.shooting.domain.model.CurrencyUnit.RIAL && entered != null && entered % 10L != 0L)
                         "مبلغ ریالی باید مضرب ۱۰ باشد."
-                    else strings.validationMessage(ir.hoboho.shooting.domain.ValidationField.SETTLEMENT_AMOUNT)
+                    else strings.validationMessage(ir.hoboho.shooting.domain.ValidationField.COMPANY_PAYMENT_AMOUNT)
                     return@launch
                 }
                 repository.updateCompanyPayment(payment.copy(amountToman = amount))

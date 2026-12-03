@@ -50,7 +50,7 @@ data class ReportsUiState(
         range = DateRange.thisMonth(), projectFilter = null, projectFilterName = null,
         workdayCount = 0, totalLengthMeters = 0, dailyBreakdown = emptyList(),
         projectBreakdown = emptyList(), expenseCount = 0, totalExpensesToman = 0L,
-        settledToman = 0L, outstandingToman = 0L,
+        receivedToman = 0L, outstandingToman = 0L,
     ),
     val expenseRows: List<ExpenseReportRow> = emptyList(),
     val companyPayments: List<CompanyPayment> = emptyList(),
@@ -118,6 +118,7 @@ class ReportsViewModel @Inject constructor(
                         projectFilterName = projectName,
                         workdays = workdays,
                         expenses = expenses.filter { it.companyApproved },
+                        companyPayments = inputs.companyPayments,
                         cableTypes = inputs.cableTypes,
                     ),
                     expenseRows = filteredExpenses.filter { it.companyApproved }.map { expense ->

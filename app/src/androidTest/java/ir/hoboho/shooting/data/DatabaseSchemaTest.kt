@@ -60,11 +60,11 @@ class DatabaseSchemaTest {
     }
 
     @Test
-    fun version6_createsEveryTable() {
-        assertThat(db.openHelper.writableDatabase.version).isEqualTo(6)
+    fun version7_createsUnifiedFinancialTables() {
+        assertThat(db.openHelper.writableDatabase.version).isEqualTo(7)
         assertThat(tableNames()).containsExactly(
             "projects", "workdays", "operations", "cable_types",
-            "expense_categories", "expenses", "settlements", "company_payments", "cash_ledger", "app_settings",
+            "expense_categories", "expenses", "company_payments", "cash_ledger", "app_settings",
         )
     }
 
@@ -73,7 +73,6 @@ class DatabaseSchemaTest {
         assertThat(columnNames("expenses")).containsAtLeast(
             "dateEpochDay", "amountToman", "categoryId", "projectId", "workdayId", "companyApproved",
         )
-        assertThat(columnNames("settlements")).containsAtLeast("amountToman", "dateEpochDay")
         assertThat(columnNames("company_payments")).containsAtLeast("amountToman", "dateEpochDay", "receiptReference")
         assertThat(columnNames("operations")).containsAtLeast(
             "startMeter", "endMeter", "lengthMeters", "cableTypeId",

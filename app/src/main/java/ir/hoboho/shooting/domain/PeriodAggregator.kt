@@ -4,6 +4,7 @@ import ir.hoboho.shooting.core.date.DateRange
 import ir.hoboho.shooting.core.format.NumberFormatter
 import ir.hoboho.shooting.domain.model.CableLengthRow
 import ir.hoboho.shooting.domain.model.CableType
+import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.DailyLengthRow
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.PeriodReport
@@ -73,11 +74,14 @@ object PeriodAggregator {
         projectFilterName: String? = null,
         workdays: List<Workday>,
         expenses: List<Expense>,
+        companyPayments: List<CompanyPayment> = emptyList(),
         cableTypes: List<CableType> = emptyList(),
     ): PeriodReport {
         val filteredWorkdays = filterWorkdays(workdays, range, projectFilter)
         val filteredExpenses = filterExpenses(expenses, range, projectFilter)
-        val overview = ExpenseCalculator.overview(filteredExpenses)
+        val includesCompanyReceipts = projectFilter == null
+        val periodPayments = if (includesCompanyReceipts) companyPayments.filter { it.dateEpochDay in range } else emptyList()
+        val overview = ExpenseCalculator.overview(filteredExpenses, periodPayments)
         return PeriodReport(
             range = range,
             projectFilter = projectFilter,
@@ -91,8 +95,9 @@ object PeriodAggregator {
             cableBreakdown = cableBreakdown(filteredWorkdays, cableTypes),
             expenseCount = filteredExpenses.size,
             totalExpensesToman = overview.totalExpensesToman,
-            settledToman = overview.totalReimbursedToman,
+            receivedToman = overview.totalReceivedToman,
             outstandingToman = overview.outstandingToman,
+            includesCompanyReceipts = includesCompanyReceipts,
         )
     }
 }

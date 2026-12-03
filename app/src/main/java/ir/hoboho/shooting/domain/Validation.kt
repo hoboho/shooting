@@ -20,9 +20,7 @@ enum class ValidationField {
     CABLE_TYPE,
     EXPENSE_AMOUNT,
     EXPENSE_CATEGORY,
-    EXPENSE_HAS_SETTLEMENTS,
-    SETTLEMENT_AMOUNT,
-    SETTLEMENT_EXCEEDS_OUTSTANDING,
+    COMPANY_PAYMENT_AMOUNT,
 }
 
 data class ValidationIssue(val field: ValidationField, val rowKey: Long? = null)
@@ -78,14 +76,6 @@ object Validator {
         }
     }
 
-    fun settlement(additionalToman: Long?, amountToman: Long, alreadySettledToman: Long): List<ValidationIssue> = buildList {
-        if (additionalToman == null || additionalToman <= 0L) {
-            add(ValidationIssue(ValidationField.SETTLEMENT_AMOUNT))
-        } else if (!ExpenseCalculator.canAddSettlement(amountToman, alreadySettledToman, additionalToman)) {
-            add(ValidationIssue(ValidationField.SETTLEMENT_EXCEEDS_OUTSTANDING))
-        }
-    }
-
     /**
      * Duplicate prevention: one report per project and date. [excludeId] lets
      * an existing report be edited without flagging itself.
@@ -101,6 +91,6 @@ object Validator {
 
     /** Guard used by the backup importer so broken data is never written. */
     fun expensesAreConsistent(expenses: List<Expense>): Boolean = expenses.all {
-        it.amountToman >= 0L && it.settledAmountToman >= 0L && it.settledAmountToman <= it.amountToman
+        it.amountToman >= 0L
     }
 }
