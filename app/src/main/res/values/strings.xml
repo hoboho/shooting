@@ -5,38 +5,19 @@
         The application is Persian-first and pins layout direction to RTL.
     -->
     <string name="app_name">شوتینگ</string>
-    <string name="app_name_latin">SHOOTING</string>
-    <string name="app_subtitle">ثبت و گزارش عملیات شوتینگ فیبر نوری</string>
-
     <!-- Generic actions -->
     <string name="action_save">ذخیره</string>
     <string name="action_cancel">انصراف</string>
     <string name="action_delete">حذف</string>
     <string name="action_edit">ویرایش</string>
-    <string name="action_add">افزودن</string>
-    <string name="action_close">بستن</string>
-    <string name="action_confirm">تأیید</string>
+    <string name="action_confirm">تایید</string>
     <string name="action_back">بازگشت</string>
-    <string name="action_retry">تلاش دوباره</string>
-    <string name="action_share">اشتراک‌گذاری</string>
     <string name="action_export_pdf">خروجی PDF</string>
-    <string name="action_apply">اعمال</string>
-    <string name="action_clear">پاک کردن</string>
     <string name="action_today">امروز</string>
-    <string name="action_select">انتخاب</string>
     <string name="action_activate">فعال‌سازی</string>
     <string name="action_archive">بایگانی</string>
-    <string name="action_restore">بازیابی</string>
-    <string name="action_backup">پشتیبان‌گیری</string>
-    <string name="action_preview">پیش‌نمایش</string>
-    <string name="action_open">باز کردن</string>
-    <string name="optional_label">اختیاری</string>
     <string name="value_not_set">—</string>
-    <string name="toman">تومان</string>
     <string name="meter">متر</string>
-    <string name="yes">بله</string>
-    <string name="no">خیر</string>
-
     <!-- Navigation -->
     <string name="nav_dashboard">داشبورد</string>
     <string name="nav_projects">پروژه‌ها</string>
@@ -59,38 +40,20 @@
     <string name="label_notes">یادداشت‌ها</string>
     <string name="label_total_length">مجموع طول شوتینگ</string>
     <string name="label_daily_total">جمع طول شوتینگ روزانه</string>
-    <string name="label_length">طول</string>
-    <string name="label_operations">عملیات شوتینگ</string>
-    <string name="label_operation">عملیات</string>
+    <string name="label_operations">اجرای شوتینگ</string>
     <string name="label_start_point">نقطه شروع</string>
     <string name="label_end_point">نقطه پایان</string>
     <string name="label_point_code">کد / شناسهٔ نقطه</string>
-    <string name="label_fat_suffix">پسوند شماره FAT</string>
     <string name="label_start_meter">کنتور شروع</string>
     <string name="label_end_meter">کنتور پایان</string>
     <string name="label_cable_type">نوع کابل</string>
-    <string name="label_start_type">نوع نقطه شروع</string>
-    <string name="label_end_type">نوع نقطه پایان</string>
-    <string name="label_amount">مبلغ (تومان)</string>
-    <string name="label_category">دسته‌بندی</string>
+    <string name="label_amount">مبلغ</string>
     <string name="label_receipt_reference">شمارهٔ رسید / فاکتور</string>
-    <string name="label_settlement">تسویه</string>
-    <string name="label_settled">تسویه شده</string>
-    <string name="label_outstanding">مانده طلب از شرکت</string>
-    <string name="label_status">وضعیت</string>
-    <string name="label_settlement_date">تاریخ تسویه</string>
-    <string name="label_settlement_note">توضیح تسویه</string>
-    <string name="label_amount_reimbursed">مبلغ دریافت شده</string>
     <string name="label_total_expenses">جمع هزینه‌ها</string>
-    <string name="label_total_reimbursed">جمع دریافتی</string>
-    <string name="label_outstanding_receivables">مطالبات تسویه نشده</string>
     <string name="label_project_filter">فیلتر پروژه</string>
     <string name="search_and_filter">جست‌وجو و فیلتر</string>
     <string name="search_reports_hint">جست‌وجو در پروژه، محدوده کار، کارفرما و توضیحات</string>
-    <string name="search_operations_hint">جست‌وجو با کد ODC یا FAT</string>
     <string name="search_result_count">تعداد نتایج: %1$s</string>
-    <string name="search_no_results">موردی با این معیارها پیدا نشد.</string>
-    <string name="filter_all">همه</string>
     <string name="label_all_projects">همه پروژه‌ها</string>
     <string name="label_date_range">بازهٔ تاریخ</string>
     <string name="label_from_date">از تاریخ</string>
@@ -98,7 +61,7 @@
     <string name="label_daily_breakdown">تفکیک روزانه</string>
     <string name="label_project_breakdown">تفکیک پروژه</string>
     <string name="label_cable_breakdown">تفکیک نوع کابل</string>
-    <string name="label_operation_count">تعداد عملیات</string>
+    <string name="label_operation_count">تعداد اجرا</string>
     <string name="label_expense_summary">خلاصه هزینه‌ها</string>
     <string name="label_period_total">مجموع طول شوتینگ در دوره</string>
     <string name="label_no_data">داده‌ای برای نمایش وجود ندارد</string>
@@ -107,42 +70,29 @@
     <!-- Point types -->
     <string name="point_odc">ODC</string>
     <string name="point_fat">FAT</string>
-    <string name="point_handhole">Handhole (HH)</string>
-    <string name="point_manhole">Manhole (MH)</string>
-
-    <!-- Settlement statuses -->
-    <string name="status_unsettled">تسویه نشده</string>
-    <string name="status_partial">تسویه جزئی</string>
-    <string name="status_settled">تسویه شده</string>
+    <string name="point_handhole">H.H</string>
+    <string name="point_manhole">M.H</string>
 
     <!-- Dashboard -->
     <string name="dashboard_title">داشبورد</string>
-    <string name="dashboard_today">امروز</string>
-    <string name="dashboard_greeting">نمای کلی عملیات شوتینگ</string>
     <string name="dashboard_active_projects">پروژه‌های فعال</string>
     <string name="dashboard_recent_workdays">گزارش‌های اخیر</string>
-    <string name="dashboard_view_operations">نمایش همه عملیات‌ها</string>
-    <string name="dashboard_recent_operations">آخرین عملیات‌ها</string>
+    <string name="dashboard_view_operations">نمایش همه اجراها</string>
+    <string name="dashboard_recent_operations">آخرین اجراها</string>
     <string name="dashboard_period_length">طول شوتینگ بازه</string>
     <string name="dashboard_outstanding">طلب تسویه نشده از شرکت</string>
     <string name="dashboard_quick_workday">ثبت گزارش روزانه</string>
-    <string name="dashboard_quick_expense">ثبت هزینه شرکت</string>
     <string name="dashboard_quick_report">مشاهده گزارش‌ها</string>
     <string name="dashboard_this_month">ماه جاری</string>
     <string name="dashboard_this_year">سال جاری</string>
     <string name="dashboard_all_time">کل دوره</string>
-    <string name="dashboard_no_projects">هنوز پروژه‌ای ثبت نشده است</string>
-
     <!-- Projects -->
     <string name="projects_title">پروژه‌ها</string>
     <string name="projects_empty">برای شروع یک پروژه ثبت کنید.</string>
     <string name="project_new">پروژه جدید</string>
     <string name="project_edit">ویرایش پروژه</string>
     <string name="project_workdays">گزارش‌های این پروژه</string>
-    <string name="project_archive">بایگانی پروژه</string>
-    <string name="project_activate">فعال‌سازی پروژه</string>
-    <string name="project_delete">حذف پروژه</string>
-    <string name="project_delete_message">با حذف پروژه، تمام گزارش‌ها و عملیات آن نیز حذف می شود. ادامه می دهید؟</string>
+    <string name="project_delete_message">با حذف پروژه، تمام گزارش‌ها و اجراهای آن نیز حذف می شود. ادامه می دهید؟</string>
     <string name="msg_project_name_required">نام پروژه را وارد کنید.</string>
     <string name="msg_project_duplicate">پروژه‌ای با این نام وجود دارد.</string>
 
@@ -157,43 +107,31 @@
     <string name="workday_reopen_hint">گزارش ذخیره شده قابل ویرایش است.</string>
     <string name="msg_workday_duplicate">برای این پروژه و تاریخ قبلاً گزارش ثبت شده است. همان گزارش را برای ویرایش باز کنید.</string>
     <string name="msg_workday_no_project">ابتدا یک پروژه ثبت کنید.</string>
-    <string name="msg_workday_operations_empty">حداقل یک عملیات شوتینگ اضافه کنید.</string>
+    <string name="msg_workday_operations_empty">حداقل یک اجرای شوتینگ اضافه کنید.</string>
     <string name="msg_workday_date_required">تاریخ را انتخاب کنید.</string>
-    <string name="workday_saved">گزارش ذخیره شد.</string>
-
     <!-- Operations -->
-    <string name="operation_title">عملیات %1$s</string>
-    <string name="operation_new">افزودن عملیات</string>
-    <string name="operation_edit">ویرایش عملیات</string>
-    <string name="operation_delete">حذف عملیات</string>
+    <string name="operation_title">اجرا %1$s</string>
+    <string name="operation_new">افزودن اجرا</string>
+    <string name="operation_delete">حذف اجرا</string>
     <string name="operation_length">طول محاسبه شده</string>
-    <string name="operation_length_hint">قدر مطلق اختلاف بین کنتور شروع و کنتور پایان</string>
+    <string name="operation_length_hint">طول بین کنتور شروع و کنتور پایان</string>
     <string name="operation_section_start">نقطه شروع</string>
     <string name="operation_section_end">نقطه پایان</string>
-    <string name="operation_section_cable">کابل</string>
     <string name="msg_meter_required">کنتور شروع و کنتور پایان را وارد کنید.</string>
     <string name="msg_point_code_required">کد نقطه را وارد کنید.</string>
     <string name="msg_cable_type_required">نوع کابل را انتخاب کنید.</string>
-    <string name="msg_operation_invalid">برخی از عملیات‌ها ناقص‌اند و ذخیره نشدند.</string>
-
     <!-- Expenses -->
     <string name="expenses_title">هزینه‌های شرکت</string>
     <string name="expenses_empty">هنوز هزینه ای ثبت نشده است.</string>
-    <string name="expenses_hint">هزینه‌های انجام‌شده برای شرکت را ثبت کنید؛ فقط هزینه‌های تأییدشده وارد مطالبات می‌شوند و پرداخت‌ها از قدیمی‌ترین هزینه‌های تأییدشده تسویه خواهند شد.</string>
+    <string name="expenses_hint">هزینه‌های انجام‌شده برای شرکت را ثبت کنید.</string>
     <string name="expense_new">هزینه جدید</string>
     <string name="expense_edit">ویرایش هزینه</string>
     <string name="expense_delete">حذف هزینه</string>
-    <string name="expense_settlements">تسویه‌ها</string>
-    <string name="expense_settlement_new">ثبت تسویه</string>
-    <string name="expense_settlement_update">ذخیره تغییرات تسویه</string>
-    <string name="expense_company_approved">شرکت این هزینه را تأیید کرده است</string>
-    <string name="expense_approved">تأییدشده</string>
-    <string name="expense_not_approved">تأییدنشده</string>
-    <string name="expense_company_payment">ثبت دریافتی از شرکت</string>
+    <string name="expense_company_approved">هزینه تایید شده</string>
+    <string name="expense_approved">تاییدشده</string>
+    <string name="expense_not_approved">تاییدنشده</string>
+    <string name="expense_company_payment">ثبت دریافتی</string>
     <string name="expense_company_payment_note">پرداخت شرکت — تخصیص خودکار FIFO</string>
-    <string name="expense_outstanding">مانده طلب</string>
-    <string name="expense_reimbursed">دریافت شده</string>
-    <string name="expense_status">وضعیت تسویه</string>
     <string name="expense_amount">مبلغ</string>
     <string name="expense_category">دسته‌بندی</string>
     <string name="expense_date">تاریخ</string>
@@ -204,10 +142,9 @@
     <string name="expense_overview">نمای کلی هزینه‌ها</string>
     <string name="msg_expense_amount_required">مبلغ هزینه را وارد کنید.</string>
     <string name="msg_expense_category_required">دسته‌بندی را انتخاب کنید.</string>
-    <string name="msg_settlement_exceeds">مبلغ تسویه بیشتر از مانده طلب است.</string>
-    <string name="msg_settlement_positive">مبلغ تسویه باید بزرگ‌تر از صفر باشد.</string>
     <string name="msg_expense_has_settlements">ابتدا تسویه‌های این هزینه را حذف کنید.</string>
-    <string name="msg_expense_saved">هزینه ذخیره شد.</string>
+    <string name="msg_settlement_positive">مبلغ تسویه باید بزرگ‌تر از صفر باشد.</string>
+    <string name="msg_settlement_exceeds">مبلغ تسویه بیشتر از مانده طلب است.</string>
     <string name="expense_delete_message">با حذف هزینه، اطلاعات آن از گزارش‌ها حذف می شود. ادامه می دهید؟</string>
 
     <!-- Reports -->
@@ -216,20 +153,17 @@
     <string name="reports_period">گزارش دوره ای</string>
     <string name="reports_project_detail">ریز کارکرد پروژه</string>
     <string name="reports_select_project_detail">برای مشاهده ریز کارکرد، یک پروژه را از فیلتر پروژه انتخاب کنید.</string>
-    <string name="reports_pdf_project_detail">خروجی PDF ریز کارکرد پروژه</string>
+    <string name="reports_pdf_project_detail">فایل خروجی ریز کارکرد پروژه</string>
     <string name="reports_expenses">گزارش دریافتی و هزینه‌ها</string>
     <string name="reports_select_day">انتخاب روز</string>
-    <string name="reports_select_project">انتخاب پروژه</string>
-    <string name="reports_pdf_daily">خروجی PDF روزانه</string>
-    <string name="reports_pdf_period">خروجی PDF دوره ای</string>
-    <string name="reports_pdf_expenses">خروجی PDF هزینه‌ها</string>
+    <string name="reports_pdf_daily">خروجی فایل روزانه</string>
+    <string name="reports_pdf_period">خروجی فایل دوره ای</string>
+    <string name="reports_pdf_expenses">خروجی فایل هزینه‌ها</string>
     <string name="reports_total_length">مجموع طول شوتینگ</string>
     <string name="reports_expense_totals">جمع هزینه‌ها</string>
-    <string name="reports_settled">تسویه شده</string>
-    <string name="reports_outstanding">مانده مطالبات</string>
     <string name="reports_note_length_money">مقادیر طول (متر) و مبالغ (تومان) همواره جداگانه نمایش داده می شوند.</string>
-    <string name="msg_pdf_saved">فایل PDF ساخته و ذخیره شد: %1$s</string>
-    <string name="msg_pdf_failed">ساخت PDF ناموفق بود.</string>
+    <string name="msg_pdf_saved">فایل ساخته و ذخیره شد: %1$s</string>
+    <string name="msg_pdf_failed">ساخت فایل ناموفق بود.</string>
     <string name="msg_save_failed">ذخیره فایل ناموفق بود؛ فایل همچنان قابل ارسال است.</string>
     <string name="msg_no_data_for_pdf">داده‌ای برای تهیه گزارش وجود ندارد.</string>
     <string name="msg_invalid_range">تاریخ پایان نمی تواند پیش از تاریخ شروع باشد.</string>
@@ -237,7 +171,6 @@
     <!-- Settings -->
     <string name="settings_title">تنظیمات</string>
     <string name="settings_appearance">نمایش</string>
-    <string name="settings_theme">حالت نمایش</string>
     <string name="theme_system">پیش‌فرض دستگاه</string>
     <string name="theme_light">روشن</string>
     <string name="theme_dark">تاریک</string>
@@ -250,30 +183,27 @@
     <string name="settings_check_updates">بررسی به‌روزرسانی</string>
     <string name="settings_install_update">نصب نسخهٔ جدید</string>
     <string name="settings_about">درباره برنامه</string>
-    <string name="settings_about_text">شوتینگ، برنامه ای کاملاً آفلاین برای ثبت عملیات شوتینگ فیبر نوری. همه اطلاعات فقط روی همین دستگاه ذخیره می شود.</string>
+    <string name="settings_about_text">شوتینگ، برنامه‌ای کاملاً آفلاین برای ثبت اجرای شوتینگ فیبر نوری است. همه اطلاعات فقط روی همین دستگاه ذخیره می شود.</string>
     <string name="settings_add_cable">افزودن نوع کابل</string>
     <string name="settings_add_category">افزودن دسته‌بندی</string>
     <string name="settings_core_count">تعداد کور</string>
     <string name="settings_category_name">نام دسته‌بندی</string>
     <string name="msg_reference_duplicate">این مورد قبلاً ثبت شده است.</string>
-    <string name="msg_reference_in_use">این مورد در حال استفاده است و فقط غیرفعال می شود.</string>
-
     <!-- Backup / restore -->
     <string name="backup_title">پشتیبان‌گیری و بازیابی</string>
     <string name="backup_create">ساخت فایل پشتیبان</string>
     <string name="backup_created">فایل پشتیبان ساخته و ذخیره شد: %1$s</string>
-    <string name="backup_share">اشتراک‌گذاری فایل پشتیبان</string>
     <string name="backup_pick">انتخاب فایل پشتیبان</string>
     <string name="backup_preview">پیش‌نمایش محتوا</string>
     <string name="backup_format_version">نسخه قالب</string>
-    <string name="backup_legacy_warning">این فایل قدیمی وضعیت تأیید هزینه و تاریخچهٔ کامل دفتر نقدی را ذخیره نکرده است؛ پیش از بازیابی، اطلاعات مالی را بررسی کنید.</string>
+    <string name="backup_legacy_warning">این فایل قدیمی وضعیت تایید هزینه و تاریخچهٔ کامل دفتر نقدی را ذخیره نکرده است؛ پیش از بازیابی، اطلاعات مالی را بررسی کنید.</string>
     <string name="backup_restore_conflict">اطلاعات پشتیبان با داده‌های فعلی سازگار نیست؛ بازیابی اعمال نشد.</string>
     <string name="backup_exported_at">تاریخ ایجاد</string>
-    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | عملیات‌ها: %3$s | هزینه‌ها: %4$s | تسویه‌ها: %5$s</string>
+    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | تسویه‌ها: %5$s</string>
     <string name="backup_strategy">روش بازیابی</string>
     <string name="backup_strategy_add_only">فقط افزودن (داده های فعلی تغییر نمی کنند)</string>
     <string name="backup_strategy_merge">ادغام و به روز رسانی موارد همسان</string>
-    <string name="backup_strategy_replace">جایگزینی کامل (نیاز به تأیید)</string>
+    <string name="backup_strategy_replace">جایگزینی کامل (نیاز به تایید)</string>
     <string name="backup_strategy_hint">پیش از هر بازیابی، یک نسخه ایمنی از اطلاعات فعلی ساخته می شود.</string>
     <string name="backup_restore">بازیابی</string>
     <string name="backup_restore_confirm">اطلاعات فعلی با محتوای فایل جایگزین می شود. پیش از بازیابی نسخه ایمنی ذخیره خواهد شد. ادامه می دهید؟</string>
@@ -292,9 +222,7 @@
     <string name="calendar_month_previous">ماه قبل</string>
     <string name="calendar_month_next">ماه بعد</string>
     <string name="error_generic">خطایی رخ داد. دوباره تلاش کنید.</string>
-    <string name="error_not_found">مورد مورد نظر یافت نشد.</string>
-    <string name="expense_company_payments">دریافتی‌های ثبت‌شده از شرکت</string>
-    <string name="label_total_company_payments">جمع کل دریافتی از شرکت</string>
-    <string name="label_allocated_company_payments">مبلغ تخصیص‌یافته به هزینه‌ها</string>
-    <string name="label_unallocated_company_payments">اعتبار دریافتی تخصیص‌نیافته</string>
+    <string name="error_not_found">مورد یافت نشد.</string>
+    <string name="expense_company_payments">دریافتی‌های ثبت‌شده</string>
+    <string name="label_total_company_payments">جمع کل دریافتی‌ها</string>
 </resources>

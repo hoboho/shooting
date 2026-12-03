@@ -224,7 +224,7 @@ fun ExpensesScreen(
     if (pendingDelete != null) {
         ConfirmDialog(
             title = stringResource(R.string.action_delete),
-            message = stringResource(R.string.expenses_hint),
+            message = stringResource(R.string.expense_delete_message),
             confirmLabel = stringResource(R.string.action_delete),
             onConfirm = { viewModel.delete(pendingDelete!!); pendingDelete = null },
             onDismiss = { pendingDelete = null },
