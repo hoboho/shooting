@@ -180,7 +180,7 @@
     <string name="settings_check_updates">بررسی به‌روزرسانی</string>
     <string name="settings_install_update">نصب نسخهٔ جدید</string>
     <string name="settings_about">درباره برنامه</string>
-    <string name="settings_about_text">شوتینگ، برنامه‌ای کاملاً آفلاین برای ثبت اجرای شوتینگ فیبر نوری است. همه اطلاعات فقط روی همین دستگاه ذخیره می شود.</string>
+    <string name="settings_about_text">شوتینگ ابزاری ساده برای مدیریت پروژه‌های فیبر نوری، ثبت گزارش‌های روزانه و عملیات اجرایی، پیگیری هزینه‌ها و دریافتی‌های شرکت و تهیهٔ گزارش‌های قابل‌اشتراک‌گذاری است.</string>
     <string name="settings_add_cable">افزودن نوع کابل</string>
     <string name="settings_add_category">افزودن دسته‌بندی</string>
     <string name="settings_core_count">تعداد کور</string>
