@@ -13,6 +13,13 @@ import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionAttempt
+import ir.hoboho.shooting.domain.finance.SubmissionCaseStatus
+import ir.hoboho.shooting.domain.finance.SubmissionDecision
 
 /** Thrown when a backup cannot be mapped without losing data. */
 class BackupIntegrityException(message: String) : IllegalArgumentException(message)
@@ -39,6 +46,8 @@ object BackupMapper {
         val workdayUuid = data.workdays.associate { it.id to it.uuid }
         val cableCore = data.cableTypes.associate { it.id to it.coreCount }
         val categoryName = data.categories.associate { it.id to it.name }
+        val financialExpenseUuid = data.financialExpenses.associate { it.id to it.uuid }
+        val submissionCaseUuid = data.submissionCases.associate { it.id to it.uuid }
         return BackupPayload(
             formatVersion = formatVersion,
             appVersionName = appVersionName,
@@ -80,6 +89,35 @@ object BackupMapper {
                     it.receiptReference, it.note, it.createdAt)
             },
             cashLedger = data.cashLedger.orEmpty(),
+            pettyCashReceipts = data.pettyCashReceipts.map {
+                PettyCashReceiptDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, 0L, 0L)
+            },
+            financialExpenses = data.financialExpenses.map {
+                FinancialExpenseDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.status.name, 0L, 0L)
+            },
+            submissionCases = data.submissionCases.map { submission ->
+                ExpenseSubmissionCaseDto(
+                    uuid = submission.uuid,
+                    createdAt = submission.createdAtEpochMilli,
+                    closedAt = submission.closedAtEpochMilli,
+                    status = submission.status.name,
+                    expenseUuids = submission.expenseIds.map { id ->
+                        financialExpenseUuid[id] ?: throw BackupIntegrityException("Unknown financial expense id: $id")
+                    },
+                )
+            },
+            submissionAttempts = data.submissionAttempts.map { attempt ->
+                ExpenseSubmissionAttemptDto(
+                    uuid = attempt.uuid,
+                    caseUuid = submissionCaseUuid[attempt.caseId]
+                        ?: throw BackupIntegrityException("Unknown submission case id: ${attempt.caseId}"),
+                    expenseUuid = financialExpenseUuid[attempt.expenseId]
+                        ?: throw BackupIntegrityException("Unknown financial expense id: ${attempt.expenseId}"),
+                    submittedAt = attempt.submittedAtEpochMilli,
+                    decidedAt = attempt.decidedAtEpochMilli,
+                    decision = attempt.decision?.name,
+                )
+            },
         )
     }
 
