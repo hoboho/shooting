@@ -84,9 +84,8 @@ class FinancialRepositoryImpl @Inject constructor(
         require(expense.amountToman > 0L) { "Expense amount must be positive" }
         val existing = expense.id.takeIf { it > 0L }?.let { expenseDao.getById(it) }
         if (expense.id > 0L && existing == null) throw NotFoundException("expense ${expense.id}")
-        if (existing?.status == ExpenseDecisionStatus.SUBMITTED.name) {
-            throw IllegalStateException("An expense in an open submission cannot be edited")
-        }
+        // Submitted invoices remain editable from the expense list; preserve their
+        // SUBMITTED state and pending submission attempt so the case can still be decided.
         val now = clock.nowEpochMilli()
         val status = when (existing?.status) {
             ExpenseDecisionStatus.REJECTED.name -> ExpenseDecisionStatus.READY_TO_SUBMIT.name
