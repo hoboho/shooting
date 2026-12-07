@@ -389,13 +389,17 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                     }
                     item {
                         SectionCard(title = stringResource(R.string.label_expense_summary)) {
-                            val approvedTotal = state.financialPosition.totalApprovedExpensesToman
+                            val approvedTotal = state.financialExpenses
+                                .filter { it.status == ExpenseDecisionStatus.APPROVED }
+                                .sumOf { it.amountToman }
+                            val totalReceived = state.pettyCashReceipts.sumOf { it.amountToman }
+                            val cashboxBalance = Math.subtractExact(totalReceived, approvedTotal)
                             StatRow("هزینه‌های تأییدشده",
                                 NumberFormatter.formatMoney(approvedTotal, currencyUnit))
                             StatRow("تنخواه دریافتی",
-                                NumberFormatter.formatMoney(state.financialPosition.totalReceivedToman, currencyUnit))
+                                NumberFormatter.formatMoney(totalReceived, currencyUnit))
                             StatRow("مانده صندوق تنخواه",
-                                NumberFormatter.formatMoney(state.financialPosition.cashboxBalanceToman, currencyUnit), emphasised = true)
+                                NumberFormatter.formatMoney(cashboxBalance, currencyUnit), emphasised = true)
                         }
                     }
                     item {
