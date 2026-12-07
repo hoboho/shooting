@@ -2,10 +2,6 @@ package ir.hoboho.shooting.data.mapper
 
 import ir.hoboho.shooting.data.local.AppSettingEntity
 import ir.hoboho.shooting.data.local.CableTypeEntity
-import ir.hoboho.shooting.data.local.CompanyPaymentEntity
-import ir.hoboho.shooting.data.local.ExpenseCategoryEntity
-import ir.hoboho.shooting.data.local.ExpenseEntity
-import ir.hoboho.shooting.data.local.ExpenseRow
 import ir.hoboho.shooting.data.local.OperationEntity
 import ir.hoboho.shooting.data.local.ProjectEntity
 import ir.hoboho.shooting.data.local.WorkdayDetailRow
@@ -14,9 +10,6 @@ import ir.hoboho.shooting.data.local.WorkdayRow
 import ir.hoboho.shooting.domain.ShootingCalculator
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.CableType
-import ir.hoboho.shooting.domain.model.CompanyPayment
-import ir.hoboho.shooting.domain.model.Expense
-import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
@@ -123,52 +116,6 @@ fun ShootingOperation.toEntity() = OperationEntity(
 
 fun CableTypeEntity.toDomain() = CableType(id, coreCount, label, active, sortOrder)
 fun CableType.toEntity() = CableTypeEntity(id, coreCount, label, active, sortOrder)
-fun ExpenseCategoryEntity.toDomain() = ExpenseCategory(id, name, active, sortOrder)
-fun ExpenseCategory.toEntity() = ExpenseCategoryEntity(id, name, active, sortOrder)
-
-// ------------------------------------------------------------------- expenses
-
-fun ExpenseRow.toDomain() = Expense(
-    id = expense.id,
-    uuid = expense.uuid,
-    dateEpochDay = expense.dateEpochDay,
-    categoryId = expense.categoryId,
-    categoryName = categoryName,
-    amountToman = expense.amountToman,
-    description = expense.description,
-    receiptReference = expense.receiptReference,
-    projectId = expense.projectId,
-    projectName = projectName,
-    workdayId = expense.workdayId,
-    companyApproved = expense.companyApproved,
-    createdAt = expense.createdAt,
-    updatedAt = expense.updatedAt,
-)
-
-fun Expense.toEntity() = ExpenseEntity(
-    id = id,
-    uuid = uuid,
-    dateEpochDay = dateEpochDay,
-    categoryId = categoryId,
-    amountToman = amountToman,
-    description = description,
-    receiptReference = receiptReference,
-    projectId = projectId,
-    workdayId = workdayId,
-    companyApproved = companyApproved,
-    createdAt = createdAt,
-    updatedAt = updatedAt,
-)
-
-fun CompanyPaymentEntity.toDomain() = CompanyPayment(
-    id = id, uuid = uuid, amountToman = amountToman, dateEpochDay = dateEpochDay,
-    receiptReference = receiptReference, note = note, createdAt = createdAt,
-)
-
-fun CompanyPayment.toEntity() = CompanyPaymentEntity(
-    id = id, uuid = uuid, amountToman = amountToman, dateEpochDay = dateEpochDay,
-    receiptReference = receiptReference, note = note, createdAt = createdAt,
-)
 
 // -------------------------------------------------------------------- settings
 
