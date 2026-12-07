@@ -426,10 +426,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             text = "خروجی اکسل تنخواه",
                             onClick = viewModel::exportExpensesExcel,
                             icon = Icons.Filled.TableView,
-                            enabled = state.financialExpenses.any {
-                                it.status == ExpenseDecisionStatus.READY_TO_SUBMIT ||
-                                    it.status == ExpenseDecisionStatus.SUBMITTED
-                            },
+                            enabled = state.financialExpenses.any { it.status == ExpenseDecisionStatus.READY_TO_SUBMIT },
                         )
                     }
                     item {
