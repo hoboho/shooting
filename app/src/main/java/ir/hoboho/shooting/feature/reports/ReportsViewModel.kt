@@ -16,6 +16,11 @@ import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.PeriodReport
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.FinancialPosition
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
+import ir.hoboho.shooting.domain.repository.FinancialRepository
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
 import ir.hoboho.shooting.domain.report.ReportSpecBuilder
 import ir.hoboho.shooting.domain.report.ReportFileNames
@@ -54,6 +59,9 @@ data class ReportsUiState(
     ),
     val expenseRows: List<ExpenseReportRow> = emptyList(),
     val companyPayments: List<CompanyPayment> = emptyList(),
+    val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
+    val financialExpenses: List<FinancialExpense> = emptyList(),
+    val financialPosition: FinancialPosition = FinancialPosition(0L, 0L),
     val message: String? = null,
 )
 
@@ -61,6 +69,7 @@ data class ReportsUiState(
 class ReportsViewModel @Inject constructor(
     private val workdayRepository: WorkdayRepository,
     private val expenseRepository: ExpenseRepository,
+    private val financialRepository: FinancialRepository,
     private val projectRepository: ProjectRepository,
     private val referenceRepository: ReferenceRepository,
     private val settingsRepository: SettingsRepository,
@@ -91,6 +100,9 @@ class ReportsViewModel @Inject constructor(
                 expenseRepository.observeExpenses(),
                 combine(
                     expenseRepository.observeCompanyPayments(),
+                    financialRepository.observeReceipts(),
+                    financialRepository.observeExpenses(),
+                    financialRepository.observePosition(),
                     combine(
                         tab,
                         range,
@@ -98,7 +110,14 @@ class ReportsViewModel @Inject constructor(
                         selectedWorkdayId,
                         referenceRepository.observeCableTypes(),
                     ) { t, r, p, s, cables -> ReportsInputs(t, r, p, s, cables) },
-                ) { companyPayments, inputs -> inputs.copy(companyPayments = companyPayments) },
+                ) { companyPayments, receipts, financialExpenses, position, inputs ->
+                    inputs.copy(
+                        companyPayments = companyPayments,
+                        pettyCashReceipts = receipts,
+                        financialExpenses = financialExpenses,
+                        financialPosition = position,
+                    )
+                },
             ) { projects, workdays, expenses, inputs ->
                 val filteredWorkdays = PeriodAggregator.filterWorkdays(workdays, inputs.range, inputs.projectId)
                 val filteredExpenses = PeriodAggregator.filterExpenses(expenses, inputs.range, inputs.projectId)
@@ -128,6 +147,9 @@ class ReportsViewModel @Inject constructor(
                         )
                     },
                     companyPayments = inputs.companyPayments.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    pettyCashReceipts = inputs.pettyCashReceipts.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    financialExpenses = inputs.financialExpenses.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    financialPosition = inputs.financialPosition,
                 )
             }.collect { combined ->
                 _state.value = combined.copy(message = _state.value.message)
@@ -286,5 +308,8 @@ class ReportsViewModel @Inject constructor(
         val selectedId: Long?,
         val cableTypes: List<CableType>,
         val companyPayments: List<CompanyPayment> = emptyList(),
+        val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
+        val financialExpenses: List<FinancialExpense> = emptyList(),
+        val financialPosition: FinancialPosition = FinancialPosition(0L, 0L),
     )
 }
