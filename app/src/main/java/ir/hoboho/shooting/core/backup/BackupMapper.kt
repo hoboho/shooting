@@ -4,9 +4,7 @@ import ir.hoboho.shooting.domain.ShootingCalculator
 import ir.hoboho.shooting.domain.Validator
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.CableType
-import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.Expense
-import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
@@ -123,9 +121,6 @@ object BackupMapper {
 
     /** Rebuilds domain rows with fresh sequential local ids. */
     fun toData(payload: BackupPayload): BackupData {
-        val projectIds = payload.projects.mapIndexed { i, p -> p.uuid to (i + 1).toLong() }.toMap()
-        val workdayIds = payload.workdays.mapIndexed { i, w -> w.uuid to (i + 1).toLong() }.toMap()
-        val cableIds = payload.cableTypes.mapIndexed { i, c -> c.coreCount to (i + 1).toLong() }.toMap()
         val projectNames = payload.projects.associate { it.uuid to it.name }
 
         fun resolve(map: Map<String, Long>, key: String, what: String, allowBlank: Boolean = false): Long? {
