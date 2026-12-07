@@ -58,9 +58,7 @@ object AppModule {
 }
 
 /**
- * Seeds the two manageable reference tables on first install. Extra cable core
- * counts and expense categories are ordinary rows added later by the user, so
- * no schema change is needed to extend them.
+ * Seeds the cable core-count reference table on first install.
  */
 object SeedCallback : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
@@ -68,12 +66,6 @@ object SeedCallback : RoomDatabase.Callback() {
             db.execSQL(
                 "INSERT INTO cable_types (coreCount, label, active, sortOrder) VALUES (?, ?, 1, ?)",
                 arrayOf<Any>(core, ReferenceData.cableLabel(core), index),
-            )
-        }
-        ReferenceData.DEFAULT_EXPENSE_CATEGORIES.forEachIndexed { index, name ->
-            db.execSQL(
-                "INSERT INTO expense_categories (name, active, sortOrder) VALUES (?, 1, ?)",
-                arrayOf<Any>(name, index),
             )
         }
     }
