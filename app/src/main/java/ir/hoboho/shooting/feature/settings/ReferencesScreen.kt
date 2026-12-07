@@ -3,7 +3,7 @@
 package ir.hoboho.shooting.feature.settings
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Cable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,16 +33,13 @@ import ir.hoboho.shooting.R
 import ir.hoboho.shooting.ui.components.SectionCard
 import ir.hoboho.shooting.ui.components.ShootingButton
 import ir.hoboho.shooting.ui.components.ShootingNumberField
-import ir.hoboho.shooting.ui.components.ShootingTextField
 
 @Composable
 fun ReferencesScreen(viewModel: ReferencesViewModel = hiltViewModel()) {
     val cableTypes by viewModel.cableTypes.collectAsStateWithLifecycle()
-    val categories by viewModel.categories.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var newCore by remember { mutableStateOf("") }
-    var newCategory by remember { mutableStateOf("") }
 
     LaunchedEffect(error) { error?.let { snackbar.showSnackbar(it); viewModel.consumeError() } }
 
@@ -78,23 +75,7 @@ fun ReferencesScreen(viewModel: ReferencesViewModel = hiltViewModel()) {
                     )
                 }
             }
-            item {
-                SectionCard(title = stringResource(R.string.settings_expense_categories), icon = Icons.Filled.Category) {
-                    categories.forEach { category ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(category.name, modifier = Modifier.weight(1f))
-                            Switch(checked = category.active,
-                                onCheckedChange = { viewModel.toggleCategory(category.id, it) })
-                        }
-                    }
-                    ShootingTextField(newCategory, { newCategory = it },
-                        stringResource(R.string.settings_category_name))
-                    ShootingButton(
-                        text = stringResource(R.string.settings_add_category),
-                        onClick = { viewModel.addCategory(newCategory); newCategory = "" },
-                    )
-                }
-            }
+
         }
     }
 }
