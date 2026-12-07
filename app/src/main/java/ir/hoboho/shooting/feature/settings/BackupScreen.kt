@@ -46,8 +46,10 @@ private fun countsText(counts: BackupCounts): String = stringResource(
     NumberFormatter.formatInteger(counts.projects),
     NumberFormatter.formatInteger(counts.workdays),
     NumberFormatter.formatInteger(counts.operations),
-    NumberFormatter.formatInteger(counts.expenses),
-    NumberFormatter.formatInteger(counts.companyPayments),
+    NumberFormatter.formatInteger(counts.financialExpenses),
+    NumberFormatter.formatInteger(counts.pettyCashReceipts),
+    NumberFormatter.formatInteger(counts.submissionCases),
+    NumberFormatter.formatInteger(counts.submissionAttempts),
 )
 
 @Composable
