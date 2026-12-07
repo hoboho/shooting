@@ -88,6 +88,8 @@ class BackupRepositoryImpl @Inject constructor(
     }
 
 
+    override suspend fun counts(): BackupCounts = BackupCounts.from(snapshot())
+
     override suspend fun restore(data: BackupData, strategy: RestoreStrategy): BackupCounts =
         db.withTransaction {
             if (strategy == RestoreStrategy.REPLACE) {
