@@ -67,7 +67,7 @@ class DashboardViewModel @Inject constructor(
                     periodLengthMeters = PeriodAggregator.build(
                         range, workdays = workdays, expenses = emptyList(),
                     ).totalLengthMeters,
-                    cashboxBalanceToman = cashPosition.balanceToman,
+                    cashboxBalanceToman = cashPosition.cashboxBalanceToman,
                 )
             }.collect { combined ->
                 _state.update { current -> combined.copy(recentOperations = current.recentOperations) }
