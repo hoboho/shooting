@@ -33,9 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sign
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
@@ -83,6 +87,29 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currencyUnit = LocalCurrencyUnit.current
     val pdfReady by viewModel.pdfReady.collectAsStateWithLifecycle()
+    val excelFile by viewModel.excelFile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val excelSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ) { uri ->
+        val source = excelFile
+        if (uri != null && source != null) {
+            runCatching {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: error("Unable to open destination")
+                source.inputStream().use { input -> output.use { input.copyTo(it) } }
+            }.onSuccess {
+                scope.launch { snackbar.showSnackbar("فایل اکسل ذخیره شد.") }
+            }.onFailure {
+                scope.launch { snackbar.showSnackbar("ذخیره فایل اکسل ناموفق بود.") }
+            }
+        }
+        viewModel.consumeExcelFile()
+    }
+    LaunchedEffect(excelFile) {
+        excelFile?.let { excelSaveLauncher.launch(it.name) }
+    }
     val snackbar = remember { SnackbarHostState() }
     val allProjectsText = stringResource(R.string.label_all_projects)
     val exportDaily = rememberFileSaveAction(viewModel::exportDailyPdf)
@@ -393,6 +420,14 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             text = stringResource(R.string.reports_pdf_expenses),
                             onClick = exportExpenses,
                             icon = Icons.Filled.PictureAsPdf,
+                        )
+                    }
+                    item {
+                        ShootingButton(
+                            text = "خروجی اکسل تنخواه",
+                            onClick = viewModel::exportExpensesExcel,
+                            icon = Icons.Filled.TableView,
+                            enabled = state.financialExpenses.any { it.status == ExpenseDecisionStatus.APPROVED },
                         )
                     }
                     item {
