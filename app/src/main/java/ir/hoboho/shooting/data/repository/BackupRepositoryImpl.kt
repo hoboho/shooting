@@ -299,6 +299,13 @@ class BackupRepositoryImpl @Inject constructor(
                 }
             }
 
+            // Backups are data imports, not evidence of a current company submission.
+            // Reset every local expense and discard all imported/legacy submission history.
+            financialExpenseDao.resetAllToReady()
+            expenseSubmissionDao.deleteAllItems()
+            expenseSubmissionDao.deleteAllAttempts()
+            expenseSubmissionDao.deleteAllCases()
+
             val remappedDefaultProjectId = data.settings.defaultProjectId?.let { incomingId ->
                 val uuid = projectUuidById[incomingId]
                     ?: throw BackupIntegrityException("Unknown default project id: $incomingId")
