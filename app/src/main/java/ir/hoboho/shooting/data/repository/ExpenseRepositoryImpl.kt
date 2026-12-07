@@ -11,6 +11,7 @@ import ir.hoboho.shooting.domain.repository.ExpenseRepository
 import ir.hoboho.shooting.domain.repository.FinancialRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,12 +36,11 @@ class ExpenseRepositoryImpl @Inject constructor(
         observeExpenses().map { rows -> rows.firstOrNull { it.id == id } }
 
     override suspend fun getExpense(id: Long): Expense? =
-        financialRepository.observeExpenses().map { rows -> rows.firstOrNull { it.id == id } }
-            .let { flow -> kotlinx.coroutines.flow.first(flow) }
+        financialRepository.observeExpenses().first().firstOrNull { it.id == id }
             ?.toLegacyExpense()
 
     override suspend fun getAllExpenses(): List<Expense> =
-        kotlinx.coroutines.flow.first(financialRepository.observeExpenses()).map(FinancialExpense::toLegacyExpense)
+        financialRepository.observeExpenses().first().map(FinancialExpense::toLegacyExpense)
 
     override suspend fun save(expense: Expense): Long =
         financialRepository.saveExpense(
@@ -102,7 +102,7 @@ class ExpenseRepositoryImpl @Inject constructor(
         financialRepository.observeReceipts().map { rows -> rows.map(PettyCashReceipt::toLegacyPayment) }
 
     override suspend fun getAllCompanyPayments(): List<CompanyPayment> =
-        kotlinx.coroutines.flow.first(financialRepository.observeReceipts()).map(PettyCashReceipt::toLegacyPayment)
+        financialRepository.observeReceipts().first().map(PettyCashReceipt::toLegacyPayment)
 
     override suspend fun recordCompanyPayment(
         amountToman: Long,
