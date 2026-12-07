@@ -143,11 +143,11 @@ class FinancialExpenseEntity {
     var dateEpochDay: Long = 0L
     var amountToman: Long = 0L
     var description: String = ""
-    var invoiceNumber: String = ""
     /** READY_TO_SUBMIT, SUBMITTED, APPROVED or REJECTED. */
     var status: String = "READY_TO_SUBMIT"
     var createdAt: Long = 0L
     var updatedAt: Long = 0L
+    @ColumnInfo(defaultValue = "''") var invoiceNumber: String = ""
 }
 
 @Entity(
