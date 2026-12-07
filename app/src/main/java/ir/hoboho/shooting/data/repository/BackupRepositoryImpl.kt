@@ -517,9 +517,13 @@ class BackupRepositoryImpl @Inject constructor(
                 workdays = data.workdays.size,
                 operations = importedOperations,
                 cableTypes = data.cableTypes.size,
-                categories = data.categories.size,
-                expenses = data.expenses.size,
-                companyPayments = importedPayments,
+                categories = 0,
+                expenses = 0,
+                companyPayments = 0,
+                pettyCashReceipts = importedReceipts,
+                financialExpenses = importedFinancialExpenses,
+                submissionCases = importedCases,
+                submissionAttempts = importedAttempts,
             )
         }
 }
