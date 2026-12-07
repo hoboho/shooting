@@ -35,7 +35,7 @@ class BackupMapperTest {
         financialExpenses = listOf(
             FinancialExpense(
                 1L, 20_759L, 1_000_000L, "بنزین", ExpenseDecisionStatus.APPROVED,
-                "e1", 10L, 20L,
+                "e1", 10L, 20L, "INV-001",
             ),
         ),
         cashLedger = emptyList(),
@@ -62,6 +62,7 @@ class BackupMapperTest {
         assertEquals(1L, restored.operations.single().cableTypeId)
         assertEquals(800, restored.operations.single().lengthMeters)
         assertEquals(1_000_000L, restored.financialExpenses.single().amountToman)
+        assertEquals("INV-001", restored.financialExpenses.single().invoiceNumber)
         assertEquals(2_000_000L, restored.pettyCashReceipts.single().amountToman)
         assertEquals(ThemeMode.DARK, restored.settings.themeMode)
         assertEquals(1L, restored.settings.defaultProjectId)
