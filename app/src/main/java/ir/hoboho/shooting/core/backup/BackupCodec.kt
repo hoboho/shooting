@@ -215,7 +215,7 @@ object BackupCodec {
         "createdAt" to JsonValue.Num(c.createdAt.toString()),
         "closedAt" to JsonValue.Num((c.closedAt ?: 0L).toString()),
         "status" to JsonValue.Str(c.status),
-        "expenseUuids" to arrOf(c.expenseUuids.map(JsonValue::Str)),
+        "expenseUuids" to arrOf(c.expenseUuids.map { JsonValue.Str(it) }),
     )
 
     private fun submissionAttemptToJson(a: ExpenseSubmissionAttemptDto) = objOf(
