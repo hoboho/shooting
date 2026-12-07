@@ -99,6 +99,7 @@ class FinancialRepositoryImpl @Inject constructor(
                 dateEpochDay = expense.dateEpochDay
                 amountToman = expense.amountToman
                 description = expense.description.trim()
+                invoiceNumber = expense.invoiceNumber.trim()
                 this.status = status
                 createdAt = existing?.createdAt ?: now
                 updatedAt = now
