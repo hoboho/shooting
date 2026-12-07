@@ -60,8 +60,8 @@ class DatabaseSchemaTest {
     }
 
     @Test
-    fun version9_createsNormalizedFinancialTables() {
-        assertThat(db.openHelper.writableDatabase.version).isEqualTo(9)
+    fun version10_createsNormalizedFinancialTables() {
+        assertThat(db.openHelper.writableDatabase.version).isEqualTo(10)
         assertThat(tableNames()).containsExactly(
             "projects", "workdays", "operations", "cable_types", "app_settings",
             "petty_cash_receipts", "financial_expenses", "expense_submission_cases",
@@ -72,7 +72,7 @@ class DatabaseSchemaTest {
     @Test
     fun moneyAndDates_areStoredAsIntegers() {
         assertThat(columnNames("financial_expenses")).containsAtLeast(
-            "dateEpochDay", "amountToman", "description", "status",
+            "dateEpochDay", "amountToman", "description", "status", "invoiceNumber",
         )
         assertThat(columnNames("financial_expenses")).containsNoneOf(
             "categoryId", "projectId", "workdayId", "receiptReference", "companyApproved",
