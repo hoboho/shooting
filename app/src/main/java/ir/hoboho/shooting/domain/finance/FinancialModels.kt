@@ -9,6 +9,7 @@ data class PettyCashReceipt(
     val dateEpochDay: Long,
     val amountToman: Long,
     val description: String,
+    val uuid: String = "",
 )
 
 enum class ExpenseDecisionStatus {
@@ -25,6 +26,7 @@ data class FinancialExpense(
     val amountToman: Long,
     val description: String,
     val status: ExpenseDecisionStatus = ExpenseDecisionStatus.READY_TO_SUBMIT,
+    val uuid: String = "",
 )
 
 enum class SubmissionCaseStatus { OPEN, CLOSED }
@@ -34,6 +36,7 @@ data class ExpenseSubmissionCase(
     val createdAtEpochMilli: Long,
     val expenseIds: List<Long>,
     val status: SubmissionCaseStatus = SubmissionCaseStatus.OPEN,
+    val uuid: String = "",
 )
 
 enum class SubmissionDecision { APPROVED, REJECTED }
@@ -45,6 +48,7 @@ data class ExpenseSubmissionAttempt(
     val submittedAtEpochMilli: Long,
     val decidedAtEpochMilli: Long? = null,
     val decision: SubmissionDecision? = null,
+    val uuid: String = "",
 )
 
 data class FinancialPosition(
