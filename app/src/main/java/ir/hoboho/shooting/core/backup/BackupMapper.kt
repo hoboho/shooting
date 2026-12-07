@@ -284,6 +284,57 @@ object BackupMapper {
         if (payload.formatVersion !in 1..BackupCodec.FORMAT_VERSION) {
             add("نسخه قالب پشتیبانی نمی شود: ${payload.formatVersion}")
         }
+        if (payload.formatVersion >= 3) {
+            if (payload.categories.isNotEmpty() || payload.expenses.isNotEmpty() ||
+                payload.settlements.isNotEmpty() || payload.companyPayments.isNotEmpty() ||
+                payload.cashLedger.isNotEmpty()
+            ) add("نسخه جدید پشتیبان نباید شامل ساختار مالی قدیمی باشد")
+
+            val receiptIds = payload.pettyCashReceipts.map { it.uuid }
+            val expenseIds = payload.financialExpenses.map { it.uuid }
+            val caseIds = payload.submissionCases.map { it.uuid }
+            val attemptIds = payload.submissionAttempts.map { it.uuid }
+            if (receiptIds.any { it.isBlank() } || receiptIds.toSet().size != receiptIds.size)
+                add("شناسه تنخواه دریافتی تکراری یا نامعتبر است")
+            if (expenseIds.any { it.isBlank() } || expenseIds.toSet().size != expenseIds.size)
+                add("شناسه هزینه تکراری یا نامعتبر است")
+            if (caseIds.any { it.isBlank() } || caseIds.toSet().size != caseIds.size)
+                add("شناسه پرونده ارسال تکراری یا نامعتبر است")
+            if (attemptIds.any { it.isBlank() } || attemptIds.toSet().size != attemptIds.size)
+                add("شناسه تلاش ارسال تکراری یا نامعتبر است")
+            payload.pettyCashReceipts.filter { it.amountToman <= 0L }
+                .forEach { add("مبلغ تنخواه دریافتی نامعتبر است: ${it.uuid}") }
+            payload.financialExpenses.forEach { expense ->
+                if (expense.amountToman <= 0L) add("مبلغ هزینه نامعتبر است: ${expense.uuid}")
+                if (runCatching { ExpenseDecisionStatus.valueOf(expense.status) }.isFailure)
+                    add("وضعیت هزینه نامعتبر است: ${expense.uuid}")
+            }
+            val financialExpenseIds = expenseIds.toSet()
+            val caseUuidSet = caseIds.toSet()
+            val activeExpenseIds = mutableSetOf<String>()
+            payload.submissionCases.forEach { submission ->
+                if (runCatching { SubmissionCaseStatus.valueOf(submission.status) }.isFailure)
+                    add("وضعیت پرونده ارسال نامعتبر است: ${submission.uuid}")
+                if (submission.expenseUuids.isEmpty() || submission.expenseUuids.toSet().size != submission.expenseUuids.size)
+                    add("فهرست هزینه‌های پرونده نامعتبر است: ${submission.uuid}")
+                submission.expenseUuids.filter { it !in financialExpenseIds }
+                    .forEach { add("هزینه ناموجود در پرونده: $it") }
+                if (submission.status == SubmissionCaseStatus.OPEN.name) {
+                    submission.expenseUuids.forEach { uuid ->
+                        if (!activeExpenseIds.add(uuid)) add("هزینه در چند پرونده فعال ثبت شده است: $uuid")
+                    }
+                }
+            }
+            payload.submissionAttempts.forEach { attempt ->
+                if (attempt.caseUuid !in caseUuidSet || attempt.expenseUuid !in financialExpenseIds)
+                    add("ارجاع تلاش ارسال نامعتبر است: ${attempt.uuid}")
+                if (attempt.decision != null &&
+                    runCatching { SubmissionDecision.valueOf(attempt.decision) }.isFailure
+                ) add("نتیجه تلاش ارسال نامعتبر است: ${attempt.uuid}")
+                if ((attempt.decision == null) != (attempt.decidedAt == null))
+                    add("زمان تعیین تکلیف تلاش ارسال نامعتبر است: ${attempt.uuid}")
+            }
+        }
         if (payload.formatVersion >= 2) {
             val entries = payload.cashLedger
             val byUuid = entries.associateBy { it.uuid }
