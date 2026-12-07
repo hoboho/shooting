@@ -212,6 +212,7 @@ object BackupMapper {
                     dateEpochDay = expense.dateEpochDay,
                     amountToman = expense.amountToman,
                     description = expense.description,
+                    invoiceNumber = expense.receiptReference,
                     status = ExpenseDecisionStatus.READY_TO_SUBMIT,
                     uuid = expense.uuid,
                     createdAtEpochMilli = expense.createdAt,
