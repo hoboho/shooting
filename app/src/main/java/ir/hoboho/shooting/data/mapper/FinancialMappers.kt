@@ -18,6 +18,8 @@ fun PettyCashReceiptEntity.toFinanceDomain() = PettyCashReceipt(
     amountToman = amountToman,
     description = description,
     uuid = uuid,
+    createdAtEpochMilli = createdAt,
+    updatedAtEpochMilli = updatedAt,
 )
 
 fun FinancialExpenseEntity.toFinanceDomain() = FinancialExpense(
@@ -28,6 +30,8 @@ fun FinancialExpenseEntity.toFinanceDomain() = FinancialExpense(
     status = runCatching { ExpenseDecisionStatus.valueOf(status) }
         .getOrDefault(ExpenseDecisionStatus.READY_TO_SUBMIT),
     uuid = uuid,
+    createdAtEpochMilli = createdAt,
+    updatedAtEpochMilli = updatedAt,
 )
 
 fun ExpenseSubmissionCaseEntity.toFinanceDomain(expenseIds: List<Long>) = ExpenseSubmissionCase(
