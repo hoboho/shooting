@@ -148,7 +148,9 @@ class FinancialRepositoryImpl @Inject constructor(
                 status = SubmissionCaseStatus.OPEN.name,
             ),
         )
-        val selected = expenseIds.map { id -> allExpenses.first { it.id == id } }
+        val selected = FinancialRules.oldestFirst(
+            expenseIds.map { id -> allExpenses.first { it.id == id } },
+        )
         submissionDao.insertItems(selected.map { expense ->
             ExpenseSubmissionItemEntity(caseId = caseId, expenseId = expense.id, createdAt = now)
         })
