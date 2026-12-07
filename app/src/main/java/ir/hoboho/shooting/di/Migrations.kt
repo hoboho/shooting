@@ -79,5 +79,77 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+
+    /**
+     * Introduce the normalized finance schema. Legacy finance tables remain
+     * temporarily available only while the UI/repositories are switched over;
+     * migration 8→9 removes them after the new path is fully wired.
+     */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""CREATE TABLE IF NOT EXISTS petty_cash_receipts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                uuid TEXT NOT NULL,
+                dateEpochDay INTEGER NOT NULL,
+                amountToman INTEGER NOT NULL,
+                description TEXT NOT NULL,
+                createdAt INTEGER NOT NULL,
+                updatedAt INTEGER NOT NULL
+            )""")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_petty_cash_receipts_uuid ON petty_cash_receipts(uuid)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_petty_cash_receipts_dateEpochDay ON petty_cash_receipts(dateEpochDay)")
+
+            db.execSQL("""CREATE TABLE IF NOT EXISTS financial_expenses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                uuid TEXT NOT NULL,
+                dateEpochDay INTEGER NOT NULL,
+                amountToman INTEGER NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL,
+                createdAt INTEGER NOT NULL,
+                updatedAt INTEGER NOT NULL
+            )""")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_financial_expenses_uuid ON financial_expenses(uuid)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_expenses_dateEpochDay ON financial_expenses(dateEpochDay)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_financial_expenses_status ON financial_expenses(status)")
+
+            db.execSQL("""CREATE TABLE IF NOT EXISTS expense_submission_cases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                uuid TEXT NOT NULL,
+                createdAt INTEGER NOT NULL,
+                closedAt INTEGER,
+                status TEXT NOT NULL
+            )""")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_expense_submission_cases_uuid ON expense_submission_cases(uuid)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_expense_submission_cases_status ON expense_submission_cases(status)")
+
+            db.execSQL("""CREATE TABLE IF NOT EXISTS expense_submission_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                caseId INTEGER NOT NULL,
+                expenseId INTEGER NOT NULL,
+                createdAt INTEGER NOT NULL,
+                FOREIGN KEY(caseId) REFERENCES expense_submission_cases(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                FOREIGN KEY(expenseId) REFERENCES financial_expenses(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )""")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_expense_submission_items_caseId ON expense_submission_items(caseId)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_expense_submission_items_expenseId ON expense_submission_items(expenseId)")
+
+            db.execSQL("""CREATE TABLE IF NOT EXISTS expense_submission_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                uuid TEXT NOT NULL,
+                caseId INTEGER NOT NULL,
+                expenseId INTEGER NOT NULL,
+                submittedAt INTEGER NOT NULL,
+                decidedAt INTEGER,
+                decision TEXT,
+                FOREIGN KEY(caseId) REFERENCES expense_submission_cases(id) ON UPDATE NO ACTION ON DELETE CASCADE,
+                FOREIGN KEY(expenseId) REFERENCES financial_expenses(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )""")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_expense_submission_attempts_uuid ON expense_submission_attempts(uuid)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_expense_submission_attempts_caseId ON expense_submission_attempts(caseId)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_expense_submission_attempts_expenseId ON expense_submission_attempts(expenseId)")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 }
