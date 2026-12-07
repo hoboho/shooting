@@ -90,10 +90,10 @@ object BackupMapper {
             },
             cashLedger = data.cashLedger.orEmpty(),
             pettyCashReceipts = data.pettyCashReceipts.map {
-                PettyCashReceiptDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, 0L, 0L)
+                PettyCashReceiptDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.createdAtEpochMilli, it.updatedAtEpochMilli)
             },
             financialExpenses = data.financialExpenses.map {
-                FinancialExpenseDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.status.name, 0L, 0L)
+                FinancialExpenseDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.status.name, it.createdAtEpochMilli, it.updatedAtEpochMilli)
             },
             submissionCases = data.submissionCases.map { submission ->
                 ExpenseSubmissionCaseDto(
@@ -126,7 +126,6 @@ object BackupMapper {
         val projectIds = payload.projects.mapIndexed { i, p -> p.uuid to (i + 1).toLong() }.toMap()
         val workdayIds = payload.workdays.mapIndexed { i, w -> w.uuid to (i + 1).toLong() }.toMap()
         val cableIds = payload.cableTypes.mapIndexed { i, c -> c.coreCount to (i + 1).toLong() }.toMap()
-        val categoryIds = payload.categories.mapIndexed { i, c -> c.name to (i + 1).toLong() }.toMap()
         val projectNames = payload.projects.associate { it.uuid to it.name }
 
         fun resolve(map: Map<String, Long>, key: String, what: String, allowBlank: Boolean = false): Long? {
@@ -141,6 +140,7 @@ object BackupMapper {
             Project(i + 1L, p.uuid, p.name, p.workArea, p.employer, p.supervisor,
                 p.description, p.active, p.createdAt, p.updatedAt)
         }
+        val projectIds = payload.projects.mapIndexed { i, p -> p.uuid to (i + 1L) }.toMap()
         val workdays = payload.workdays.mapIndexed { i, w ->
             Workday(
                 id = i + 1L, uuid = w.uuid,
@@ -151,6 +151,8 @@ object BackupMapper {
                 totalLengthMeters = w.totalLengthMeters, createdAt = w.createdAt, updatedAt = w.updatedAt,
             )
         }
+        val workdayIds = payload.workdays.mapIndexed { i, w -> w.uuid to (i + 1L) }.toMap()
+        val cableIds = payload.cableTypes.mapIndexed { i, cable -> cable.coreCount to (i + 1L) }.toMap()
         val operations = payload.operations.mapIndexed { i, o ->
             ShootingOperation(
                 id = i + 1L, uuid = o.uuid,
@@ -165,30 +167,92 @@ object BackupMapper {
                 endMeter = o.endMeter,
                 cableTypeId = cableIds[o.cableTypeCoreCount]
                     ?: throw BackupIntegrityException("Unknown cable type: ${o.cableTypeCoreCount}"),
-                // Never trust a stored calculation: recompute from the readings.
                 lengthMeters = ShootingCalculator.lengthMeters(o.startMeter, o.endMeter),
                 createdAt = o.createdAt, updatedAt = o.updatedAt,
             )
         }
-        val expenses = payload.expenses.mapIndexed { i, e ->
-            Expense(
-                id = i + 1L, uuid = e.uuid, dateEpochDay = e.dateEpochDay,
-                categoryId = categoryIds[e.categoryName]
-                    ?: throw BackupIntegrityException("Unknown expense category: ${e.categoryName}"),
-                categoryName = e.categoryName, amountToman = e.amountToman,
-                description = e.description, receiptReference = e.receiptReference,
-                projectId = resolve(projectIds, e.projectUuid, "project", allowBlank = true),
-                projectName = projectNames[e.projectUuid],
-                workdayId = resolve(workdayIds, e.workdayUuid, "workday", allowBlank = true),
-                companyApproved = e.companyApproved,
-                createdAt = e.createdAt, updatedAt = e.updatedAt,
+        val receipts = if (payload.pettyCashReceipts.isNotEmpty()) {
+            payload.pettyCashReceipts.mapIndexed { index, receipt ->
+                PettyCashReceipt(
+                    id = index + 1L,
+                    dateEpochDay = receipt.dateEpochDay,
+                    amountToman = receipt.amountToman,
+                    description = receipt.description,
+                    uuid = receipt.uuid,
+                    createdAtEpochMilli = receipt.createdAt,
+                    updatedAtEpochMilli = receipt.updatedAt,
+                )
+            }
+        } else {
+            payload.companyPayments.mapIndexed { index, payment ->
+                PettyCashReceipt(
+                    id = index + 1L,
+                    dateEpochDay = payment.dateEpochDay,
+                    amountToman = payment.amountToman,
+                    description = payment.receiptReference.ifBlank { payment.note },
+                    uuid = payment.uuid,
+                    createdAtEpochMilli = payment.createdAt,
+                    updatedAtEpochMilli = payment.createdAt,
+                )
+            }
+        }
+        val financialExpenses = if (payload.financialExpenses.isNotEmpty()) {
+            payload.financialExpenses.mapIndexed { index, expense ->
+                FinancialExpense(
+                    id = index + 1L,
+                    dateEpochDay = expense.dateEpochDay,
+                    amountToman = expense.amountToman,
+                    description = expense.description,
+                    status = runCatching { ExpenseDecisionStatus.valueOf(expense.status) }
+                        .getOrDefault(ExpenseDecisionStatus.READY_TO_SUBMIT),
+                    uuid = expense.uuid,
+                    createdAtEpochMilli = expense.createdAt,
+                    updatedAtEpochMilli = expense.updatedAt,
+                )
+            }
+        } else {
+            payload.expenses.mapIndexed { index, expense ->
+                FinancialExpense(
+                    id = index + 1L,
+                    dateEpochDay = expense.dateEpochDay,
+                    amountToman = expense.amountToman,
+                    description = expense.description,
+                    status = if (expense.companyApproved) ExpenseDecisionStatus.APPROVED
+                        else ExpenseDecisionStatus.READY_TO_SUBMIT,
+                    uuid = expense.uuid,
+                    createdAtEpochMilli = expense.createdAt,
+                    updatedAtEpochMilli = expense.updatedAt,
+                )
+            }
+        }
+        val financialExpenseIds = financialExpenses.associate { it.uuid to it.id }
+        val submissionCaseIds = payload.submissionCases.mapIndexed { index, case -> case.uuid to (index + 1L) }.toMap()
+        val submissionCases = payload.submissionCases.mapIndexed { index, case ->
+            ExpenseSubmissionCase(
+                id = index + 1L,
+                createdAtEpochMilli = case.createdAt,
+                expenseIds = case.expenseUuids.map { uuid ->
+                    financialExpenseIds[uuid] ?: throw BackupIntegrityException("Unknown submission expense: $uuid")
+                },
+                status = runCatching { SubmissionCaseStatus.valueOf(case.status) }
+                    .getOrDefault(SubmissionCaseStatus.OPEN),
+                uuid = case.uuid,
+                closedAtEpochMilli = case.closedAt,
             )
         }
-        val companyPayments = payload.companyPayments.mapIndexed { i, payment ->
-            CompanyPayment(
-                id = i + 1L, uuid = payment.uuid, amountToman = payment.amountToman,
-                dateEpochDay = payment.dateEpochDay, receiptReference = payment.receiptReference,
-                note = payment.note, createdAt = payment.createdAt,
+        val submissionAttempts = payload.submissionAttempts.mapIndexed { index, attempt ->
+            ExpenseSubmissionAttempt(
+                id = index + 1L,
+                caseId = submissionCaseIds[attempt.caseUuid]
+                    ?: throw BackupIntegrityException("Unknown submission case: ${attempt.caseUuid}"),
+                expenseId = financialExpenseIds[attempt.expenseUuid]
+                    ?: throw BackupIntegrityException("Unknown submission expense: ${attempt.expenseUuid}"),
+                submittedAtEpochMilli = attempt.submittedAt,
+                decidedAtEpochMilli = attempt.decidedAt,
+                decision = attempt.decision?.let {
+                    runCatching { SubmissionDecision.valueOf(it) }.getOrNull()
+                },
+                uuid = attempt.uuid,
             )
         }
         val settings = AppSettings(
@@ -209,22 +273,14 @@ object BackupMapper {
             cableTypes = payload.cableTypes.mapIndexed { i, c ->
                 CableType(i + 1L, c.coreCount, c.label, c.active, c.sortOrder)
             },
-            categories = payload.categories.mapIndexed { i, c ->
-                ExpenseCategory(i + 1L, c.name, c.active, c.sortOrder)
-            },
-            expenses = expenses,
-            companyPayments = companyPayments + payload.settlements.mapIndexed { index, legacy ->
-                CompanyPayment(
-                    id = companyPayments.size + index + 1L,
-                    uuid = "legacy-settlement-${legacy.uuid}",
-                    amountToman = legacy.amountToman,
-                    dateEpochDay = legacy.dateEpochDay,
-                    receiptReference = "",
-                    note = legacy.note,
-                    createdAt = legacy.createdAt,
-                )
-            },
+            categories = emptyList(),
+            expenses = emptyList(),
+            companyPayments = emptyList(),
             cashLedger = if (payload.formatVersion >= 2) payload.cashLedger else null,
+            pettyCashReceipts = receipts,
+            financialExpenses = financialExpenses,
+            submissionCases = submissionCases,
+            submissionAttempts = submissionAttempts,
         )
     }
 
