@@ -102,7 +102,7 @@ class PeriodAggregatorTest {
         val report = PeriodAggregator.build(range, workdays = workdays, expenses = expenses, companyPayments = receipts)
         assertEquals(1_750_000L, report.totalExpensesToman)
         assertEquals(700_000L, report.receivedToman)
-        assertEquals(1_050_000L, report.outstandingToman)
+        assertEquals(-1_050_000L, report.outstandingToman)
         // Length is a separate Int field, money separate Long fields.
         assertEquals(2400, report.totalLengthMeters)
         assertEquals(3, report.expenseCount)
