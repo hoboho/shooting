@@ -91,7 +91,7 @@ object BackupMapper {
                 PettyCashReceiptDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.createdAtEpochMilli, it.updatedAtEpochMilli)
             },
             financialExpenses = data.financialExpenses.map {
-                FinancialExpenseDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.status.name, it.createdAtEpochMilli, it.updatedAtEpochMilli)
+                FinancialExpenseDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.status.name, it.createdAtEpochMilli, it.updatedAtEpochMilli, it.invoiceNumber)
             },
             submissionCases = data.submissionCases.map { submission ->
                 ExpenseSubmissionCaseDto(
@@ -198,6 +198,7 @@ object BackupMapper {
                     dateEpochDay = expense.dateEpochDay,
                     amountToman = expense.amountToman,
                     description = expense.description,
+                    invoiceNumber = expense.invoiceNumber,
                     status = ExpenseDecisionStatus.READY_TO_SUBMIT,
                     uuid = expense.uuid,
                     createdAtEpochMilli = expense.createdAt,
