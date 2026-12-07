@@ -118,8 +118,9 @@ class BackupMapperTest {
             settlements = listOf(SettlementDto("s3", "e1", 900_000L, 20_762L, "واریز قدیمی", 13L)),
         )
         val restoredLegacy = BackupMapper.toData(legacyReceipt)
-        // Expense-return settlements are intentionally not imported into the new financial model.
-        assertTrue(restoredLegacy.pettyCashReceipts.isEmpty())
+        // Expense-return settlements are ignored; the original petty-cash receipt remains intact.
+        assertEquals(1, restoredLegacy.pettyCashReceipts.size)
+        assertEquals(2_000_000L, restoredLegacy.pettyCashReceipts.single().amountToman)
         val invalidLegacyReceipt = legacyReceipt.copy(
             settlements = listOf(SettlementDto("s4", "e1", 0L, 20_762L, "", 13L)),
         )
