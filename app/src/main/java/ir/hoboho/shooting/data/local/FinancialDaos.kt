@@ -13,7 +13,16 @@ interface PettyCashReceiptDao {
     fun observeAllOldestFirst(): Flow<List<PettyCashReceiptEntity>>
 
     @Query("SELECT * FROM petty_cash_receipts ORDER BY dateEpochDay ASC, id ASC")
-    suspend fun getAllOldestFirst(): List<PettyCashReceiptEntity>
+    suspend fun getAllOldestFirst()
+
+    @Query("SELECT COALESCE(SUM(amountToman), 0) FROM petty_cash_receipts")
+    fun observeTotalReceived(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amountToman), 0) FROM petty_cash_receipts")
+    suspend fun getTotalReceived(): Long
+
+    @Query("SELECT * FROM petty_cash_receipts ORDER BY dateEpochDay ASC, id ASC")
+    suspend fun getAllOldestFirstDuplicate(): List<PettyCashReceiptEntity>
 
     @Query("SELECT * FROM petty_cash_receipts WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): PettyCashReceiptEntity?
@@ -37,7 +46,13 @@ interface FinancialExpenseDao {
     fun observeAllOldestFirst(): Flow<List<FinancialExpenseEntity>>
 
     @Query("SELECT * FROM financial_expenses ORDER BY dateEpochDay ASC, id ASC")
-    suspend fun getAllOldestFirst(): List<FinancialExpenseEntity>
+    suspend fun getAllOldestFirst()
+
+    @Query("SELECT COALESCE(SUM(amountToman), 0) FROM financial_expenses WHERE status = 'APPROVED'")
+    fun observeTotalApproved(): Flow<Long>
+
+    @Query("SELECT COALESCE(SUM(amountToman), 0) FROM financial_expenses WHERE status = 'APPROVED'")
+    suspend fun getTotalApproved(): Long: List<FinancialExpenseEntity>
 
     @Query("SELECT * FROM financial_expenses WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): FinancialExpenseEntity?
@@ -82,7 +97,16 @@ interface ExpenseSubmissionDao {
     suspend fun getItems(caseId: Long): List<ExpenseSubmissionItemEntity>
 
     @Query("SELECT * FROM expense_submission_items ORDER BY id ASC")
-    suspend fun getAllItems(): List<ExpenseSubmissionItemEntity>
+    suspend fun getAllItems()
+
+    @Query("SELECT * FROM expense_submission_items ORDER BY id ASC")
+    fun observeAllItems(): Flow<List<ExpenseSubmissionItemEntity>>
+
+    @Query("SELECT * FROM expense_submission_attempts ORDER BY submittedAt ASC, id ASC")
+    suspend fun getAllAttempts()
+
+    @Query("SELECT * FROM expense_submission_attempts ORDER BY submittedAt ASC, id ASC")
+    fun observeAllAttempts(): Flow<List<ExpenseSubmissionAttemptEntity>>: List<ExpenseSubmissionItemEntity>
 
     @Insert
     suspend fun insertItems(items: List<ExpenseSubmissionItemEntity>): List<Long>
