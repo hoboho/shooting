@@ -95,14 +95,14 @@ class FinancialRepositoryImpl @Inject constructor(
         }
         expenseDao.upsert(
             FinancialExpenseEntity(
-                id = existing?.id ?: 0L,
-                uuid = existing?.uuid ?: UUID.randomUUID().toString(),
-                dateEpochDay = expense.dateEpochDay,
-                amountToman = expense.amountToman,
-                description = expense.description.trim(),
-                status = status,
-                createdAt = existing?.createdAt ?: now,
-                updatedAt = now,
+                existing?.id ?: 0L,
+                existing?.uuid ?: UUID.randomUUID().toString(),
+                expense.dateEpochDay,
+                expense.amountToman,
+                expense.description.trim(),
+                status,
+                existing?.createdAt ?: now,
+                now,
             ),
         )
     }
