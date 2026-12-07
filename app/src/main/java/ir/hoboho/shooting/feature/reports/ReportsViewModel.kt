@@ -1,7 +1,7 @@
 package ir.hoboho.shooting.feature.reports
 
 import android.content.Context
-import androidx.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
