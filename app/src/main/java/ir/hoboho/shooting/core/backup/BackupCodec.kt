@@ -208,6 +208,7 @@ object BackupCodec {
         "status" to JsonValue.Str(e.status),
         "createdAt" to JsonValue.Num(e.createdAt.toString()),
         "updatedAt" to JsonValue.Num(e.updatedAt.toString()),
+        "invoiceNumber" to JsonValue.Str(e.invoiceNumber),
     )
 
     private fun submissionCaseToJson(c: ExpenseSubmissionCaseDto) = objOf(
@@ -306,6 +307,7 @@ object BackupCodec {
             FinancialExpenseDto(
                 x.string("uuid"), x.long("dateEpochDay"), x.long("amountToman"),
                 x.string("description"), x.string("status"), x.long("createdAt"), x.long("updatedAt"),
+                x.string("invoiceNumber"),
             )
         } ?: emptyList(),
         submissionCases = o.field("submissionCases").asArr()?.values?.map { v ->
