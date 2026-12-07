@@ -152,16 +152,6 @@ object ReferenceData {
     val DEFAULT_CABLE_CORES: List<Int> =
         listOf(2, 4, 6, 12, 24, 36, 48, 72, 96, 144, 288)
 
-    val DEFAULT_EXPENSE_CATEGORIES: List<String> = listOf(
-        "سوخت خودرو",
-        "سوخت دستگاه",
-        "مخارج خودرو",
-        "مخارج دستگاه",
-        "اقلام مصرفی",
-        "خورد و خوراک",
-        "هزینه های بدون فاکتور",
-    )
-
     /** "۲۴ کور" */
     fun cableLabel(coreCount: Int): String =
         "${ir.hoboho.shooting.core.format.PersianDigits.toPersian(coreCount.toString())} کور"
