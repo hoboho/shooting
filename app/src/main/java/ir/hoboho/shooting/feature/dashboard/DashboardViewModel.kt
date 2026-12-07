@@ -6,7 +6,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ir.hoboho.shooting.core.date.DateRange
 import ir.hoboho.shooting.core.date.JalaliCalendar
 import ir.hoboho.shooting.core.format.DateFormatter
-import ir.hoboho.shooting.domain.ExpenseCalculator
 import ir.hoboho.shooting.domain.PeriodAggregator
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
@@ -31,7 +30,7 @@ data class DashboardUiState(
     val recentWorkdays: List<Workday> = emptyList(),
     val recentOperations: List<ShootingOperation> = emptyList(),
     val periodLengthMeters: Int = 0,
-    val outstandingToman: Long = 0L,
+    val cashboxBalanceToman: Long = 0L,
 )
 
 @HiltViewModel
@@ -50,17 +49,15 @@ class DashboardViewModel @Inject constructor(
             combine(
                 projectRepository.observeActiveProjects(),
                 workdayRepository.observeWorkdays(),
-                expenseRepository.observeExpenses(),
-                expenseRepository.observeCompanyPayments(),
+                expenseRepository.observeCashPosition(),
                 period,
-            ) { projects, workdays, expenses, payments, selectedPeriod ->
+            ) { projects, workdays, cashPosition, selectedPeriod ->
                 val today = JalaliCalendar.todayEpochDay()
                 val range = when (selectedPeriod) {
                     DashboardPeriod.MONTH -> DateRange.thisMonth(today)
                     DashboardPeriod.YEAR -> DateRange.thisYear(today)
                     DashboardPeriod.ALL -> DateRange.all()
                 }
-                val overview = ExpenseCalculator.overview(expenses, payments)
                 DashboardUiState(
                     period = selectedPeriod,
                     todayLabel = DateFormatter.formatLongWithWeekday(today),
@@ -68,9 +65,9 @@ class DashboardViewModel @Inject constructor(
                     activeProjects = projects.size,
                     recentWorkdays = workdays.take(5),
                     periodLengthMeters = PeriodAggregator.build(
-                        range, workdays = workdays, expenses = expenses,
+                        range, workdays = workdays, expenses = emptyList(),
                     ).totalLengthMeters,
-                    outstandingToman = overview.outstandingToman,
+                    cashboxBalanceToman = cashPosition.balanceToman,
                 )
             }.collect { combined ->
                 _state.update { current -> combined.copy(recentOperations = current.recentOperations) }
