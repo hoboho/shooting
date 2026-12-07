@@ -65,7 +65,7 @@ class FinancialRepositoryImpl @Inject constructor(
             receiptDao.upsert(
                 PettyCashReceiptEntity(
                     id = existing?.id ?: 0L,
-                    uuid = existing?.uuid ?: UUID.randomUUID().toString(),
+                    uuid = existing?.uuid ?: receipt.uuid.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString(),
                     dateEpochDay = receipt.dateEpochDay,
                     amountToman = receipt.amountToman,
                     description = receipt.description.trim(),
@@ -96,7 +96,7 @@ class FinancialRepositoryImpl @Inject constructor(
         expenseDao.upsert(
             FinancialExpenseEntity().apply {
                 id = existing?.id ?: 0L
-                uuid = existing?.uuid ?: UUID.randomUUID().toString()
+                uuid = existing?.uuid ?: expense.uuid.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
                 dateEpochDay = expense.dateEpochDay
                 amountToman = expense.amountToman
                 description = expense.description.trim()
