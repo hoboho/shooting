@@ -37,6 +37,7 @@ fun ExpenseSubmissionCaseEntity.toFinanceDomain(expenseIds: List<Long>) = Expens
     status = runCatching { SubmissionCaseStatus.valueOf(status) }
         .getOrDefault(SubmissionCaseStatus.OPEN),
     uuid = uuid,
+    closedAtEpochMilli = closedAt,
 )
 
 fun ExpenseSubmissionAttemptEntity.toFinanceDomain() = ExpenseSubmissionAttempt(
