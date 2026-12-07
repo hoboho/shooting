@@ -83,6 +83,12 @@ interface ExpenseSubmissionDao {
     @Query("SELECT * FROM expense_submission_cases WHERE id = :id LIMIT 1")
     suspend fun getCase(id: Long): ExpenseSubmissionCaseEntity?
 
+    @Query("SELECT * FROM expense_submission_cases WHERE uuid = :uuid LIMIT 1")
+    suspend fun getCaseByUuid(uuid: String): ExpenseSubmissionCaseEntity?
+
+    @Upsert
+    suspend fun upsertCase(entity: ExpenseSubmissionCaseEntity): Long
+
     @Insert
     suspend fun insertCase(entity: ExpenseSubmissionCaseEntity): Long
 
@@ -91,6 +97,9 @@ interface ExpenseSubmissionDao {
 
     @Query("SELECT * FROM expense_submission_items WHERE caseId = :caseId ORDER BY id ASC")
     suspend fun getItems(caseId: Long): List<ExpenseSubmissionItemEntity>
+
+    @Query("SELECT * FROM expense_submission_items WHERE caseId = :caseId AND expenseId = :expenseId LIMIT 1")
+    suspend fun getItem(caseId: Long, expenseId: Long): ExpenseSubmissionItemEntity?
 
     @Query("SELECT * FROM expense_submission_items ORDER BY id ASC")
     suspend fun getAllItems(): List<ExpenseSubmissionItemEntity>
@@ -114,6 +123,9 @@ interface ExpenseSubmissionDao {
         WHERE c.status = 'OPEN'
     """)
     suspend fun getExpenseIdsInOpenCases(): List<Long>
+
+    @Query("SELECT * FROM expense_submission_attempts WHERE uuid = :uuid LIMIT 1")
+    suspend fun getAttemptByUuid(uuid: String): ExpenseSubmissionAttemptEntity?
 
     @Query("SELECT * FROM expense_submission_attempts WHERE expenseId = :expenseId ORDER BY submittedAt ASC, id ASC")
     suspend fun getAttemptsForExpense(expenseId: Long): List<ExpenseSubmissionAttemptEntity>
