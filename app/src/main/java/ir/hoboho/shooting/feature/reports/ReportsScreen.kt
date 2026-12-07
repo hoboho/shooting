@@ -400,11 +400,11 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                     }
                     item {
                         SectionCard(title = stringResource(R.string.reports_expenses), icon = Icons.Filled.ReceiptLong) {
-                            val approvedExpenses = state.financialExpenses.filter { it.status == ExpenseDecisionStatus.APPROVED }
-                            if (approvedExpenses.isEmpty()) {
+                            val reportExpenses = state.financialExpenses
+                            if (reportExpenses.isEmpty()) {
                                 EmptyState(stringResource(R.string.label_no_data))
                             } else {
-                                approvedExpenses.forEach { expense ->
+                                reportExpenses.forEach { expense ->
                                     StatRow(
                                         label = "${DateFormatter.format(expense.dateEpochDay)} — ${expense.description}",
                                         value = NumberFormatter.formatMoney(expense.amountToman, currencyUnit),
