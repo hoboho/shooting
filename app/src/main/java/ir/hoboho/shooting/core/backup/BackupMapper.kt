@@ -198,8 +198,7 @@ object BackupMapper {
                     dateEpochDay = expense.dateEpochDay,
                     amountToman = expense.amountToman,
                     description = expense.description,
-                    status = runCatching { ExpenseDecisionStatus.valueOf(expense.status) }
-                        .getOrDefault(ExpenseDecisionStatus.READY_TO_SUBMIT),
+                    status = ExpenseDecisionStatus.READY_TO_SUBMIT,
                     uuid = expense.uuid,
                     createdAtEpochMilli = expense.createdAt,
                     updatedAtEpochMilli = expense.updatedAt,
@@ -212,8 +211,7 @@ object BackupMapper {
                     dateEpochDay = expense.dateEpochDay,
                     amountToman = expense.amountToman,
                     description = expense.description,
-                    status = if (expense.companyApproved) ExpenseDecisionStatus.APPROVED
-                        else ExpenseDecisionStatus.READY_TO_SUBMIT,
+                    status = ExpenseDecisionStatus.READY_TO_SUBMIT,
                     uuid = expense.uuid,
                     createdAtEpochMilli = expense.createdAt,
                     updatedAtEpochMilli = expense.updatedAt,
@@ -274,8 +272,8 @@ object BackupMapper {
             cashLedger = null,
             pettyCashReceipts = receipts,
             financialExpenses = financialExpenses,
-            submissionCases = submissionCases,
-            submissionAttempts = submissionAttempts,
+            submissionCases = emptyList(),
+            submissionAttempts = emptyList(),
         )
     }
 
