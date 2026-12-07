@@ -191,3 +191,113 @@ data class CashLedgerEntryEntity(
     val createdAt: Long,
     val reversalOfEntryId: Long? = null,
 )
+
+
+/**
+ * New finance schema. These tables deliberately have no relationship between
+ * an expense and a petty-cash receipt; the cashbox is an aggregate account.
+ */
+@Entity(
+    tableName = "petty_cash_receipts",
+    indices = [Index(value = ["uuid"], unique = true), Index(value = ["dateEpochDay"])],
+)
+data class PettyCashReceiptEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val uuid: String,
+    val dateEpochDay: Long,
+    val amountToman: Long,
+    val description: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "financial_expenses",
+    indices = [
+        Index(value = ["uuid"], unique = true),
+        Index(value = ["dateEpochDay"]),
+        Index(value = ["status"]),
+    ],
+)
+data class FinancialExpenseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val uuid: String,
+    val dateEpochDay: Long,
+    val amountToman: Long,
+    val description: String,
+    /** READY_TO_SUBMIT, SUBMITTED, APPROVED or REJECTED. */
+    val status: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "expense_submission_cases",
+    indices = [Index(value = ["uuid"], unique = true), Index(value = ["status"])],
+)
+data class ExpenseSubmissionCaseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val uuid: String,
+    val createdAt: Long,
+    val closedAt: Long? = null,
+    /** OPEN or CLOSED. */
+    val status: String,
+)
+
+@Entity(
+    tableName = "expense_submission_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = ExpenseSubmissionCaseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["caseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = FinancialExpenseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["expenseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["caseId"]), Index(value = ["expenseId"])],
+)
+data class ExpenseSubmissionItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val caseId: Long,
+    val expenseId: Long,
+    val createdAt: Long,
+)
+
+@Entity(
+    tableName = "expense_submission_attempts",
+    foreignKeys = [
+        ForeignKey(
+            entity = ExpenseSubmissionCaseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["caseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = FinancialExpenseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["expenseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["uuid"], unique = true),
+        Index(value = ["caseId"]),
+        Index(value = ["expenseId"]),
+    ],
+)
+data class ExpenseSubmissionAttemptEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val uuid: String,
+    val caseId: Long,
+    val expenseId: Long,
+    val submittedAt: Long,
+    val decidedAt: Long? = null,
+    /** APPROVED or REJECTED; null while awaiting decision. */
+    val decision: String? = null,
+)
