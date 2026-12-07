@@ -29,20 +29,15 @@ object TenkhahExcelExporter {
         for (index in 0 until (31 + extra)) {
             val r = index + 5
             val expense = items.getOrNull(index)
-            val cells = buildString {
-                append(emptyCell("A$r")); append(emptyCell("B$r"))
-                append(emptyCell("C$r")); append(emptyCell("D$r")); append(emptyCell("E$r"))
-                append(emptyCell("F$r")); append(emptyCell("G$r")); append(emptyCell("H$r", 3)); append(emptyCell("I$r"))
-                if (expense != null) {
-                    val rowCells = numberCell("A$r", (index + 1).toLong()) +
-                        textCell("B$r", DateFormatter.format(expense.dateEpochDay)) +
-                        textCell("F$r", expense.description) +
-                        numberCell("H$r", Math.multiplyExact(expense.amountToman, 10L), 3)
-                    setLength(0)
-                    append(rowCells)
-                    append(emptyCell("C$r")); append(emptyCell("D$r")); append(emptyCell("E$r"))
-                    append(emptyCell("G$r")); append(emptyCell("I$r"))
-                }
+            val cells = if (expense == null) {
+                emptyCell("A$r") + emptyCell("B$r") + emptyCell("C$r") + emptyCell("D$r") +
+                    emptyCell("E$r") + emptyCell("F$r") + emptyCell("G$r") + emptyCell("H$r", 3) + emptyCell("I$r")
+            } else {
+                numberCell("A$r", (index + 1).toLong()) +
+                    textCell("B$r", DateFormatter.format(expense.dateEpochDay)) +
+                    emptyCell("C$r") + emptyCell("D$r") + emptyCell("E$r") +
+                    textCell("F$r", expense.description) + emptyCell("G$r") +
+                    numberCell("H$r", Math.multiplyExact(expense.amountToman, 10L), 3) + emptyCell("I$r")
             }
             addRow(r, cells)
         }
