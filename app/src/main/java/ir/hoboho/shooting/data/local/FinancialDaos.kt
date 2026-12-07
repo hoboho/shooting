@@ -68,6 +68,9 @@ interface FinancialExpenseDao {
     @Query("DELETE FROM financial_expenses WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("UPDATE financial_expenses SET status = 'READY_TO_SUBMIT'")
+    suspend fun resetAllToReady()
+
     @Query("DELETE FROM financial_expenses")
     suspend fun deleteAll()
 }
