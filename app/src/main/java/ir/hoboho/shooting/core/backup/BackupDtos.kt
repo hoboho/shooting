@@ -141,6 +141,7 @@ data class FinancialExpenseDto(
     val amountToman: Long,
     val description: String,
     val status: String,
+    val invoiceNumber: String = "",
     val createdAt: Long,
     val updatedAt: Long,
 )
