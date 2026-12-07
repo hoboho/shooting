@@ -73,7 +73,7 @@ class FinancialViewModel @Inject constructor(
             "تنخواه دریافتی ذخیره شد."
         }
 
-    fun saveExpense(id: Long, dateEpochDay: Long, amountText: String, description: String) =
+    fun saveExpense(id: Long, dateEpochDay: Long, amountText: String, description: String, invoiceNumber: String) =
         runFinancialAction {
             val amount = parseAmount(amountText)
             val existing = _state.value.expenses.firstOrNull { it.id == id }
@@ -83,6 +83,7 @@ class FinancialViewModel @Inject constructor(
                     dateEpochDay = dateEpochDay,
                     amountToman = amount,
                     description = description,
+                    invoiceNumber = invoiceNumber,
                     status = existing?.status ?: ExpenseDecisionStatus.READY_TO_SUBMIT,
                 ),
             )
