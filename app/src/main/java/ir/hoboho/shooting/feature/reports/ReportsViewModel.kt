@@ -293,7 +293,9 @@ class ReportsViewModel @Inject constructor(
     }
 
     fun exportExpensesExcel() {
-        val expenses = _state.value.financialExpenses.filter { it.status == ExpenseDecisionStatus.APPROVED }
+        val expenses = _state.value.financialExpenses.filter {
+            it.status == ExpenseDecisionStatus.READY_TO_SUBMIT || it.status == ExpenseDecisionStatus.SUBMITTED
+        }
         if (expenses.isEmpty()) {
             showMessage(strings.get(R.string.msg_no_data_for_pdf))
             return
