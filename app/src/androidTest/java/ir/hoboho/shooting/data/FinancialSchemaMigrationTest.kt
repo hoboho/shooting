@@ -61,6 +61,34 @@ class FinancialSchemaMigrationTest {
         }
     }
     @Test
+    fun migration9to10AddsInvoiceNumberWithSafeDefault() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "finance-invoice-migration-test.db"
+        context.deleteDatabase(name)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(9) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE financial_expenses (id INTEGER PRIMARY KEY NOT NULL, uuid TEXT NOT NULL, dateEpochDay INTEGER NOT NULL, amountToman INTEGER NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)")
+                        db.execSQL("INSERT INTO financial_expenses VALUES (1, 'e1', 1, 100, 'شرح', 'READY_TO_SUBMIT', 1, 1)")
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                }).build(),
+        )
+        try {
+            val db = helper.writableDatabase
+            Migrations.MIGRATION_9_10.migrate(db)
+            db.query("SELECT invoiceNumber FROM financial_expenses WHERE id = 1").use { cursor ->
+                assertThat(cursor.moveToFirst()).isTrue()
+                assertThat(cursor.getString(0)).isEmpty()
+            }
+        } finally {
+            helper.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
     fun migration8to9DropsLegacyFinanceTablesAndKeepsNewSchema() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "finance-cleanup-migration-test.db"
