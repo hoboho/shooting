@@ -63,8 +63,6 @@ class BackupRepositoryImpl @Inject constructor(
     override suspend fun snapshot(): BackupData = db.withTransaction {
         val projects = projectDao.getAll().map { it.toDomain() }
         val projectNames = projects.associate { it.id to it.name }
-        val categories = categoryDao.getAll().map { it.toDomain() }
-        val categoryNames = categories.associate { it.id to it.name }
         val workdays = workdayDao.getAll().map { entity ->
             Workday(
                 id = entity.id, uuid = entity.uuid, projectId = entity.projectId,
@@ -76,22 +74,6 @@ class BackupRepositoryImpl @Inject constructor(
                 createdAt = entity.createdAt, updatedAt = entity.updatedAt,
             )
         }
-        val expenses = expenseDao.getAll().map { entity ->
-            Expense(
-                id = entity.id, uuid = entity.uuid, dateEpochDay = entity.dateEpochDay,
-                categoryId = entity.categoryId,
-                categoryName = categoryNames[entity.categoryId].orEmpty(),
-                amountToman = entity.amountToman, description = entity.description,
-                receiptReference = entity.receiptReference,
-                projectId = entity.projectId,
-                projectName = entity.projectId?.let { projectNames[it] },
-                workdayId = entity.workdayId,
-                createdAt = entity.createdAt, updatedAt = entity.updatedAt,
-                companyApproved = entity.companyApproved,
-            )
-        }
-        val payments = companyPaymentDao.getAll().map { it.toDomain() }
-        val ledger = ledgerSnapshot(expenses, payments, cashLedgerDao.getAll())
         val newReceipts = pettyCashReceiptDao.getAllOldestFirst().map { it.toFinanceDomain() }
         val newExpenses = financialExpenseDao.getAllOldestFirst().map { it.toFinanceDomain() }
         val submissionItems = expenseSubmissionDao.getAllItems()
