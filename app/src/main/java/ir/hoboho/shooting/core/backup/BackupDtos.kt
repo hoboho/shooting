@@ -10,6 +10,10 @@ import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionAttempt
 
 /**
  * Fallbacks only: real v1 backups always carry their app version fields. These
@@ -41,6 +45,10 @@ data class BackupPayload(
     val settlements: List<SettlementDto> = emptyList(),
     val companyPayments: List<CompanyPaymentDto> = emptyList(),
     val cashLedger: List<CashLedgerDto> = emptyList(),
+    val pettyCashReceipts: List<PettyCashReceiptDto> = emptyList(),
+    val financialExpenses: List<FinancialExpenseDto> = emptyList(),
+    val submissionCases: List<ExpenseSubmissionCaseDto> = emptyList(),
+    val submissionAttempts: List<ExpenseSubmissionAttemptDto> = emptyList(),
 )
 
 data class SettingsDto(
@@ -118,6 +126,42 @@ data class CompanyPaymentDto(
     val createdAt: Long,
 )
 
+data class PettyCashReceiptDto(
+    val uuid: String,
+    val dateEpochDay: Long,
+    val amountToman: Long,
+    val description: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+data class FinancialExpenseDto(
+    val uuid: String,
+    val dateEpochDay: Long,
+    val amountToman: Long,
+    val description: String,
+    val status: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+data class ExpenseSubmissionCaseDto(
+    val uuid: String,
+    val createdAt: Long,
+    val closedAt: Long?,
+    val status: String,
+    val expenseUuids: List<String>,
+)
+
+data class ExpenseSubmissionAttemptDto(
+    val uuid: String,
+    val caseUuid: String,
+    val expenseUuid: String,
+    val submittedAt: Long,
+    val decidedAt: Long?,
+    val decision: String?,
+)
+
 data class SettlementDto(
     val uuid: String,
     val expenseUuid: String,
@@ -152,6 +196,10 @@ data class BackupData(
     val companyPayments: List<CompanyPayment> = emptyList(),
     // null denotes a legacy file with no ledger history.
     val cashLedger: List<CashLedgerDto>? = null,
+    val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
+    val financialExpenses: List<FinancialExpense> = emptyList(),
+    val submissionCases: List<ExpenseSubmissionCase> = emptyList(),
+    val submissionAttempts: List<ExpenseSubmissionAttempt> = emptyList(),
 )
 
 data class BackupCounts(
@@ -162,8 +210,12 @@ data class BackupCounts(
     val categories: Int = 0,
     val expenses: Int = 0,
     val companyPayments: Int = 0,
+    val pettyCashReceipts: Int = 0,
+    val financialExpenses: Int = 0,
+    val submissionCases: Int = 0,
+    val submissionAttempts: Int = 0,
 ) {
-    val total: Int get() = projects + workdays + operations + cableTypes + categories + expenses + companyPayments
+    val total: Int get() = projects + workdays + operations + cableTypes + categories + expenses + companyPayments + pettyCashReceipts + financialExpenses + submissionCases + submissionAttempts
 
     companion object {
         fun from(payload: BackupPayload) = BackupCounts(
@@ -174,6 +226,10 @@ data class BackupCounts(
             categories = payload.categories.size,
             expenses = payload.expenses.size,
             companyPayments = payload.companyPayments.size + payload.settlements.size,
+            pettyCashReceipts = payload.pettyCashReceipts.size,
+            financialExpenses = payload.financialExpenses.size,
+            submissionCases = payload.submissionCases.size,
+            submissionAttempts = payload.submissionAttempts.size,
         )
 
         fun from(data: BackupData) = BackupCounts(
@@ -184,6 +240,10 @@ data class BackupCounts(
             categories = data.categories.size,
             expenses = data.expenses.size,
             companyPayments = data.companyPayments.size,
+            pettyCashReceipts = data.pettyCashReceipts.size,
+            financialExpenses = data.financialExpenses.size,
+            submissionCases = data.submissionCases.size,
+            submissionAttempts = data.submissionAttempts.size,
         )
     }
 }
