@@ -60,6 +60,7 @@ class FinancialViewModel @Inject constructor(
                     currencyUnit = settings.currencyUnit,
                     saving = _state.value.saving,
                     message = _state.value.message,
+                    actionSucceeded = _state.value.actionSucceeded,
                 )
             }.collect { _state.value = it }
         }
