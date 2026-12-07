@@ -27,6 +27,7 @@ fun FinancialExpenseEntity.toFinanceDomain() = FinancialExpense(
     dateEpochDay = dateEpochDay,
     amountToman = amountToman,
     description = description,
+    invoiceNumber = invoiceNumber,
     status = runCatching { ExpenseDecisionStatus.valueOf(status) }
         .getOrDefault(ExpenseDecisionStatus.READY_TO_SUBMIT),
     uuid = uuid,
