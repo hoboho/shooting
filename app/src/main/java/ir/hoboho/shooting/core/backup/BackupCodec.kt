@@ -313,7 +313,7 @@ object BackupCodec {
             ExpenseSubmissionCaseDto(
                 x.string("uuid"), x.long("createdAt"), x.long("closedAt").takeIf { it > 0L },
                 x.string("status"),
-                x.field("expenseUuids").asArr()?.values?.map { it.asString() } ?: emptyList(),
+                x.field("expenseUuids").asArr()?.values?.map { it.asString().orEmpty() } ?: emptyList(),
             )
         } ?: emptyList(),
         submissionAttempts = o.field("submissionAttempts").asArr()?.values?.map { v ->
