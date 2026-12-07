@@ -45,7 +45,7 @@ import androidx.navigation.navArgument
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.feature.dashboard.DashboardScreen
 import ir.hoboho.shooting.feature.expenses.ExpenseEditorScreen
-import ir.hoboho.shooting.feature.expenses.ExpensesScreen
+import ir.hoboho.shooting.feature.expenses.FinancialScreen
 import ir.hoboho.shooting.feature.projects.ProjectEditorScreen
 import ir.hoboho.shooting.feature.projects.ProjectsScreen
 import ir.hoboho.shooting.feature.reports.ReportsScreen
@@ -300,10 +300,7 @@ fun ShootingNavHost(
             )
         }
         composable(Routes.EXPENSES) {
-            ExpensesScreen(
-                onNewExpense = { navController.navigate(Routes.expenseEditor(0L)) },
-                onEditExpense = { id -> navController.navigate(Routes.expenseEditor(id)) },
-            )
+            FinancialScreen()
         }
         composable(
             Routes.EXPENSE_EDITOR,
