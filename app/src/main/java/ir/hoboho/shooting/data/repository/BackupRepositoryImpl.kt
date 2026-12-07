@@ -298,15 +298,24 @@ class BackupRepositoryImpl @Inject constructor(
                 }
             }
 
+            val remappedDefaultProjectId = data.settings.defaultProjectId?.let { incomingId ->
+                val uuid = projectUuidById[incomingId]
+                    ?: throw BackupIntegrityException("Unknown default project id: $incomingId")
+                projectIds[uuid] ?: throw BackupIntegrityException("Unknown default project: $uuid")
+            }
+            val restoredSettings = data.settings.copy(defaultProjectId = remappedDefaultProjectId).toEntities()
             if (overwrite) {
                 settingDao.deleteAll()
-                val remappedDefaultProjectId = data.settings.defaultProjectId?.let { incomingId ->
-                    val uuid = projectUuidById[incomingId]
-                        ?: throw BackupIntegrityException("Unknown default project id: $incomingId")
-                    projectIds[uuid] ?: throw BackupIntegrityException("Unknown default project: $uuid")
+                restoredSettings.forEach { settingDao.upsert(it) }
+            } else {
+                // ADD_ONLY keeps existing preferences, but fills missing settings and
+                // restores the operator identity when the local value is still blank.
+                restoredSettings.forEach { incoming ->
+                    val existing = settingDao.get(incoming.key)
+                    if (existing == null ||
+                        (incoming.key == "operator_name" && existing.value.isBlank() && incoming.value.isNotBlank())
+                    ) settingDao.upsert(incoming)
                 }
-                data.settings.copy(defaultProjectId = remappedDefaultProjectId)
-                    .toEntities().forEach { settingDao.upsert(it) }
             }
             BackupCounts(
                 projects = data.projects.size,
