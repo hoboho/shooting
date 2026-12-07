@@ -26,7 +26,7 @@ import androidx.room.RoomDatabase
         ExpenseSubmissionItemEntity::class,
         ExpenseSubmissionAttemptEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class ShootingDatabase : RoomDatabase() {
