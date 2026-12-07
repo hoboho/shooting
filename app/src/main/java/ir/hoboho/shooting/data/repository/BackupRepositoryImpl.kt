@@ -382,6 +382,126 @@ class BackupRepositoryImpl @Inject constructor(
                 if (actual != payment.amountToman) throw BackupIntegrityException("Ledger conflict for payment $uuid")
             }
 
+            val receiptIds = HashMap<String, Long>()
+            var importedReceipts = 0
+            for (receipt in data.pettyCashReceipts) {
+                val existing = pettyCashReceiptDao.getByUuid(receipt.uuid)
+                if (existing != null && !overwrite) {
+                    receiptIds[receipt.uuid] = existing.id
+                    continue
+                }
+                val now = System.currentTimeMillis()
+                val savedId = pettyCashReceiptDao.upsert(
+                    PettyCashReceiptEntity(
+                        id = existing?.id ?: 0L,
+                        uuid = receipt.uuid,
+                        dateEpochDay = receipt.dateEpochDay,
+                        amountToman = receipt.amountToman,
+                        description = receipt.description,
+                        createdAt = receipt.createdAtEpochMilli.takeIf { it > 0L } ?: existing?.createdAt ?: now,
+                        updatedAt = receipt.updatedAtEpochMilli.takeIf { it > 0L } ?: now,
+                    ),
+                )
+                receiptIds[receipt.uuid] = existing?.id ?: savedId
+                if (existing == null) importedReceipts++
+            }
+
+            val expenseIds = HashMap<String, Long>()
+            var importedFinancialExpenses = 0
+            for (expense in data.financialExpenses) {
+                val existing = financialExpenseDao.getByUuid(expense.uuid)
+                if (existing != null && !overwrite) {
+                    expenseIds[expense.uuid] = existing.id
+                    continue
+                }
+                val now = System.currentTimeMillis()
+                val entity = FinancialExpenseEntity().apply {
+                    id = existing?.id ?: 0L
+                    uuid = expense.uuid
+                    dateEpochDay = expense.dateEpochDay
+                    amountToman = expense.amountToman
+                    description = expense.description
+                    status = expense.status.name
+                    createdAt = expense.createdAtEpochMilli.takeIf { it > 0L } ?: existing?.createdAt ?: now
+                    updatedAt = expense.updatedAtEpochMilli.takeIf { it > 0L } ?: now
+                }
+                val savedId = financialExpenseDao.upsert(entity)
+                expenseIds[expense.uuid] = existing?.id ?: savedId
+                if (existing == null) importedFinancialExpenses++
+            }
+
+            val caseIds = HashMap<String, Long>()
+            val caseUuidByDataId = data.submissionCases.associate { it.id to it.uuid }
+            val expenseUuidByDataId = data.financialExpenses.associate { it.id to it.uuid }
+            var importedCases = 0
+            for (submissionCase in data.submissionCases) {
+                val existing = expenseSubmissionDao.getCaseByUuid(submissionCase.uuid)
+                if (existing != null && !overwrite) {
+                    caseIds[submissionCase.uuid] = existing.id
+                    continue
+                }
+                val savedId = expenseSubmissionDao.upsertCase(
+                    ExpenseSubmissionCaseEntity(
+                        id = existing?.id ?: 0L,
+                        uuid = submissionCase.uuid,
+                        createdAt = submissionCase.createdAtEpochMilli,
+                        closedAt = submissionCase.closedAtEpochMilli,
+                        status = submissionCase.status.name,
+                    ),
+                )
+                caseIds[submissionCase.uuid] = existing?.id ?: savedId
+                if (existing == null) importedCases++
+            }
+
+            for (submissionCase in data.submissionCases) {
+                val localCaseId = caseIds[submissionCase.uuid]
+                    ?: throw BackupIntegrityException("Unknown submission case: ${submissionCase.uuid}")
+                submissionCase.expenseIds.forEach { dataExpenseId ->
+                    val expenseUuid = expenseUuidByDataId[dataExpenseId]
+                        ?: throw BackupIntegrityException("Unknown submission expense id: $dataExpenseId")
+                    val localExpenseId = expenseIds[expenseUuid]
+                        ?: throw BackupIntegrityException("Unknown submission expense: $expenseUuid")
+                    if (expenseSubmissionDao.getItem(localCaseId, localExpenseId) == null) {
+                        expenseSubmissionDao.insertItems(
+                            listOf(
+                                ExpenseSubmissionItemEntity(
+                                    caseId = localCaseId,
+                                    expenseId = localExpenseId,
+                                    createdAt = submissionCase.createdAtEpochMilli,
+                                ),
+                            ),
+                        )
+                    }
+                }
+            }
+
+            var importedAttempts = 0
+            for (attempt in data.submissionAttempts) {
+                val caseUuid = caseUuidByDataId[attempt.caseId]
+                    ?: throw BackupIntegrityException("Submission attempt has no case: ${attempt.uuid}")
+                val expenseUuid = expenseUuidByDataId[attempt.expenseId]
+                    ?: throw BackupIntegrityException("Submission attempt has no expense: ${attempt.uuid}")
+                val localCaseId = caseIds[caseUuid]
+                    ?: throw BackupIntegrityException("Unknown submission case: $caseUuid")
+                val localExpenseId = expenseIds[expenseUuid]
+                    ?: throw BackupIntegrityException("Unknown submission expense: $expenseUuid")
+                if (expenseSubmissionDao.getAttemptByUuid(attempt.uuid) == null) {
+                    expenseSubmissionDao.insertAttempts(
+                        listOf(
+                            ExpenseSubmissionAttemptEntity(
+                                uuid = attempt.uuid,
+                                caseId = localCaseId,
+                                expenseId = localExpenseId,
+                                submittedAt = attempt.submittedAtEpochMilli,
+                                decidedAt = attempt.decidedAtEpochMilli,
+                                decision = attempt.decision?.name,
+                            ),
+                        ),
+                    )
+                    importedAttempts++
+                }
+            }
+
             if (overwrite) {
                 settingDao.deleteAll()
                 val remappedDefaultProjectId = data.settings.defaultProjectId?.let { incomingId ->
