@@ -60,4 +60,47 @@ class FinancialSchemaMigrationTest {
             context.deleteDatabase(name)
         }
     }
+    @Test
+    fun migration8to9DropsLegacyFinanceTablesAndKeepsNewSchema() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "finance-cleanup-migration-test.db"
+        context.deleteDatabase(name)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(8) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE TABLE expense_categories (id INTEGER PRIMARY KEY NOT NULL, name TEXT NOT NULL)")
+                        db.execSQL("CREATE TABLE expenses (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE company_payments (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE cash_ledger (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE petty_cash_receipts (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE financial_expenses (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE expense_submission_cases (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE expense_submission_items (id INTEGER PRIMARY KEY NOT NULL)")
+                        db.execSQL("CREATE TABLE expense_submission_attempts (id INTEGER PRIMARY KEY NOT NULL)")
+                    }
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                }).build(),
+        )
+        try {
+            val db = helper.writableDatabase
+            Migrations.MIGRATION_8_9.migrate(db)
+            val tables = mutableSetOf<String>()
+            db.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+                while (cursor.moveToNext()) tables += cursor.getString(0)
+            }
+            assertThat(tables).containsNoneOf(
+                "expense_categories", "expenses", "company_payments", "cash_ledger", "settlements",
+            )
+            assertThat(tables).containsAtLeast(
+                "petty_cash_receipts", "financial_expenses", "expense_submission_cases",
+                "expense_submission_items", "expense_submission_attempts",
+            )
+        } finally {
+            helper.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+
 }
