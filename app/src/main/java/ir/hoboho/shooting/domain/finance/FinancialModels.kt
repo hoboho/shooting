@@ -27,6 +27,7 @@ data class FinancialExpense(
     /** The current operational amount. On partial approval this is replaced by the approved amount. */
     val amountToman: Long,
     val description: String,
+    val invoiceNumber: String = "",
     val status: ExpenseDecisionStatus = ExpenseDecisionStatus.READY_TO_SUBMIT,
     val uuid: String = "",
     val createdAtEpochMilli: Long = 0L,
