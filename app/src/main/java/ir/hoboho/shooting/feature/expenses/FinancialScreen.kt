@@ -144,10 +144,10 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                 TextButton(enabled = !state.saving, onClick = {
                     when (current.kind) {
                         FinancialFormKind.RECEIPT -> viewModel.saveReceipt(
-                            current.id, current.dateEpochDay, current.amount, current.description, current.invoiceNumber,
+                            current.id, current.dateEpochDay, current.amount, current.description,
                         )
                         FinancialFormKind.EXPENSE -> viewModel.saveExpense(
-                            current.id, current.dateEpochDay, current.amount, current.description,
+                            current.id, current.dateEpochDay, current.amount, current.description, current.invoiceNumber,
                         )
                     }
                 }) { Text("ذخیره") }
