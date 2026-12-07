@@ -30,6 +30,7 @@ data class FinancialUiState(
     val currencyUnit: CurrencyUnit = CurrencyUnit.TOMAN,
     val saving: Boolean = false,
     val message: String? = null,
+    val actionSucceeded: Boolean = false,
 )
 
 @HiltViewModel
@@ -108,12 +109,12 @@ class FinancialViewModel @Inject constructor(
         decision: SubmissionDecision,
         approvedAmountText: String = "",
     ) = runFinancialAction {
-        val approvedAmount = approvedAmountText.takeIf { it.isNotBlank() }?.let(::parseAmount)
+        val approvedAmount = if (approvedAmountText.isBlank()) null else parseAmount(approvedAmountText)
         repository.decideExpense(caseId, expenseId, decision, approvedAmount)
         if (decision == SubmissionDecision.APPROVED) "تأیید هزینه ثبت شد." else "رد هزینه ثبت شد."
     }
 
-    fun consumeMessage() = _state.update { it.copy(message = null) }
+    fun consumeMessage() = _state.update { it.copy(message = null, actionSucceeded = false) }
 
     private suspend fun parseAmount(value: String): Long {
         val unit = settingsRepository.getSettings().currencyUnit
@@ -133,7 +134,7 @@ class FinancialViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val message = action()
-                _state.update { it.copy(saving = false, message = message) }
+                _state.update { it.copy(saving = false, message = message, actionSucceeded = true) }
             } catch (error: Exception) {
                 _state.update {
                     it.copy(
