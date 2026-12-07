@@ -19,10 +19,6 @@ import androidx.room.RoomDatabase
         WorkdayEntity::class,
         CableTypeEntity::class,
         OperationEntity::class,
-        ExpenseCategoryEntity::class,
-        ExpenseEntity::class,
-        CompanyPaymentEntity::class,
-        CashLedgerEntryEntity::class,
         AppSettingEntity::class,
         PettyCashReceiptEntity::class,
         FinancialExpenseEntity::class,
@@ -30,7 +26,7 @@ import androidx.room.RoomDatabase
         ExpenseSubmissionItemEntity::class,
         ExpenseSubmissionAttemptEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class ShootingDatabase : RoomDatabase() {
@@ -39,10 +35,6 @@ abstract class ShootingDatabase : RoomDatabase() {
     abstract fun workdayDao(): WorkdayDao
     abstract fun cableTypeDao(): CableTypeDao
     abstract fun operationDao(): OperationDao
-    abstract fun expenseCategoryDao(): ExpenseCategoryDao
-    abstract fun expenseDao(): ExpenseDao
-    abstract fun companyPaymentDao(): CompanyPaymentDao
-    abstract fun cashLedgerDao(): CashLedgerDao
     abstract fun appSettingDao(): AppSettingDao
     abstract fun pettyCashReceiptDao(): PettyCashReceiptDao
     abstract fun financialExpenseDao(): FinancialExpenseDao
