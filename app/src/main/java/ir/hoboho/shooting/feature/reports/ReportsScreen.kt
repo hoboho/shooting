@@ -81,7 +81,6 @@ private data class ProjectFilterChoice(val project: Project?)
 fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currencyUnit = LocalCurrencyUnit.current
-    val cashLedger by viewModel.cashLedger.collectAsStateWithLifecycle()
     val pdfReady by viewModel.pdfReady.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val allProjectsText = stringResource(R.string.label_all_projects)
@@ -334,7 +333,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         SectionCard(title = "سوابق تنخواه دریافتی", icon = Icons.Filled.AccountBalanceWallet) {
                             val visiblePayments = state.companyPayments.filter {
                                 it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
-                            }.sortedByDescending { it.dateEpochDay }
+                            }.sortedWith(compareBy({ it.dateEpochDay }, { it.id }))
                             if (visiblePayments.isEmpty()) {
                                 EmptyState(stringResource(R.string.label_no_data))
                             } else {
@@ -365,17 +364,17 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                     }
                     item {
                         SectionCard(title = stringResource(R.string.label_expense_summary)) {
-                            val periodLedger = cashLedger.filter {
-                                it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
-                            }
-                            StatRow("جمع هزینه‌ها",
+                            val totalReceived = state.companyPayments.sumOf { it.amountToman }
+                            val cashboxBalance = Math.subtractExact(
+                                totalReceived,
+                                state.periodReport.totalExpensesToman,
+                            )
+                            StatRow("هزینه‌های تأییدشده",
                                 NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
                             StatRow("تنخواه دریافتی",
-                                NumberFormatter.formatMoney(state.companyPayments.sumOf { it.amountToman }, currencyUnit))
-                            StatRow("مجموع برگشتی‌ها",
-                                NumberFormatter.formatMoney(periodLedger.filter { it.originType == "REVERSAL" }.sumOf { it.amountToman }, currencyUnit))
-                            StatRow("خالص گردش مالی دفترکل",
-                                NumberFormatter.formatMoney(periodLedger.sumOf { it.amountToman }, currencyUnit), emphasised = true)
+                                NumberFormatter.formatMoney(totalReceived, currencyUnit))
+                            StatRow("مانده صندوق تنخواه",
+                                NumberFormatter.formatMoney(cashboxBalance, currencyUnit), emphasised = true)
                         }
                     }
                     item {
@@ -385,7 +384,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             } else {
                                 state.expenseRows.forEach { row ->
                                     StatRow(
-                                        label = "${DateFormatter.format(row.expense.dateEpochDay)} — ${row.expense.categoryName}",
+                                        label = "${DateFormatter.format(row.expense.dateEpochDay)} — ${row.expense.description}",
                                         value = NumberFormatter.formatMoney(row.expense.amountToman, currencyUnit),
                                     )
                                 }
