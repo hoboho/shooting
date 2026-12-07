@@ -104,92 +104,10 @@ data class OperationEntity(
     val updatedAt: Long = 0L,
 )
 
-@Entity(tableName = "expense_categories", indices = [Index(value = ["name"], unique = true)])
-data class ExpenseCategoryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val name: String,
-    val active: Boolean = true,
-    val sortOrder: Int = 0,
-)
-
-@Entity(
-    tableName = "expenses",
-    foreignKeys = [
-        ForeignKey(
-            entity = ExpenseCategoryEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["categoryId"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = ProjectEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["projectId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
-        ForeignKey(
-            entity = WorkdayEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["workdayId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
-    ],
-    indices = [
-        Index(value = ["uuid"], unique = true),
-        Index(value = ["dateEpochDay"]),
-        Index(value = ["categoryId"]),
-        Index(value = ["projectId"]),
-        Index(value = ["workdayId"]),
-    ],
-)
-data class ExpenseEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String = "",
-    val dateEpochDay: Long,
-    val categoryId: Long,
-    /** Integer Toman. Never a floating-point value. */
-    val amountToman: Long,
-    val description: String = "",
-    val receiptReference: String = "",
-    val projectId: Long? = null,
-    val workdayId: Long? = null,
-    val createdAt: Long = 0L,
-    val updatedAt: Long = 0L,
-    @ColumnInfo(defaultValue = "0")
-    val companyApproved: Boolean = true,
-)
-
-@Entity(tableName = "company_payments", indices = [Index(value = ["uuid"], unique = true), Index(value = ["dateEpochDay"])])
-data class CompanyPaymentEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String = "",
-    val amountToman: Long,
-    val dateEpochDay: Long,
-    val receiptReference: String = "",
-    val note: String = "",
-    val createdAt: Long = 0L,
-)
-
 @Entity(tableName = "app_settings")
 data class AppSettingEntity(
     @PrimaryKey val key: String,
     val value: String,
-)
-
-
-/** Immutable cash movement. Positive values increase project cash; negative values decrease it. */
-@Entity(tableName = "cash_ledger", indices = [Index(value = ["idempotencyKey"], unique = true), Index(value = ["originType", "originId"]), Index(value = ["dateEpochDay"])])
-data class CashLedgerEntryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String,
-    val idempotencyKey: String,
-    val originType: String,
-    val originId: Long,
-    val amountToman: Long,
-    val dateEpochDay: Long,
-    val description: String = "",
-    val createdAt: Long,
-    val reversalOfEntryId: Long? = null,
 )
 
 
