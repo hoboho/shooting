@@ -219,17 +219,17 @@ data class PettyCashReceiptEntity(
         Index(value = ["status"]),
     ],
 )
-data class FinancialExpenseEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String,
-    val dateEpochDay: Long,
-    val amountToman: Long,
-    val description: String,
+class FinancialExpenseEntity {
+    @PrimaryKey(autoGenerate = true) var id: Long = 0L
+    var uuid: String = ""
+    var dateEpochDay: Long = 0L
+    var amountToman: Long = 0L
+    var description: String = ""
     /** READY_TO_SUBMIT, SUBMITTED, APPROVED or REJECTED. */
-    val status: String,
-    val createdAt: Long,
-    val updatedAt: Long,
-)
+    var status: String = "READY_TO_SUBMIT"
+    var createdAt: Long = 0L
+    var updatedAt: Long = 0L
+}
 
 @Entity(
     tableName = "expense_submission_cases",
