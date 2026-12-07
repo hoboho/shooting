@@ -60,20 +60,26 @@ class DatabaseSchemaTest {
     }
 
     @Test
-    fun version7_createsUnifiedFinancialTables() {
-        assertThat(db.openHelper.writableDatabase.version).isEqualTo(7)
+    fun version9_createsNormalizedFinancialTables() {
+        assertThat(db.openHelper.writableDatabase.version).isEqualTo(9)
         assertThat(tableNames()).containsExactly(
-            "projects", "workdays", "operations", "cable_types",
-            "expense_categories", "expenses", "company_payments", "cash_ledger", "app_settings",
+            "projects", "workdays", "operations", "cable_types", "app_settings",
+            "petty_cash_receipts", "financial_expenses", "expense_submission_cases",
+            "expense_submission_items", "expense_submission_attempts",
         )
     }
 
     @Test
     fun moneyAndDates_areStoredAsIntegers() {
-        assertThat(columnNames("expenses")).containsAtLeast(
-            "dateEpochDay", "amountToman", "categoryId", "projectId", "workdayId", "companyApproved",
+        assertThat(columnNames("financial_expenses")).containsAtLeast(
+            "dateEpochDay", "amountToman", "description", "status",
         )
-        assertThat(columnNames("company_payments")).containsAtLeast("amountToman", "dateEpochDay", "receiptReference")
+        assertThat(columnNames("financial_expenses")).containsNoneOf(
+            "categoryId", "projectId", "workdayId", "receiptReference", "companyApproved",
+        )
+        assertThat(columnNames("petty_cash_receipts")).containsAtLeast(
+            "amountToman", "dateEpochDay", "description",
+        )
         assertThat(columnNames("operations")).containsAtLeast(
             "startMeter", "endMeter", "lengthMeters", "cableTypeId",
         )
