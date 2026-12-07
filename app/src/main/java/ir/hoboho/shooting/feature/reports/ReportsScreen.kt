@@ -43,6 +43,7 @@ import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
 import ir.hoboho.shooting.core.format.LocalCurrencyUnit
 import ir.hoboho.shooting.domain.PeriodAggregator
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.model.CableLengthRow
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
@@ -331,9 +332,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                 ReportTab.EXPENSES -> {
                     item {
                         SectionCard(title = "سوابق تنخواه دریافتی", icon = Icons.Filled.AccountBalanceWallet) {
-                            val visiblePayments = state.companyPayments.filter {
-                                it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
-                            }.sortedWith(compareBy({ it.dateEpochDay }, { it.id }))
+                            val visiblePayments = state.pettyCashReceipts
                             if (visiblePayments.isEmpty()) {
                                 EmptyState(stringResource(R.string.label_no_data))
                             } else {
@@ -344,8 +343,8 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                                         ) {
                                             androidx.compose.foundation.layout.Column {
                                                 Text(DateFormatter.format(payment.dateEpochDay), style = MaterialTheme.typography.bodyMedium)
-                                                if (payment.receiptReference.isNotBlank()) {
-                                                    Text("رسید: ${payment.receiptReference}", style = MaterialTheme.typography.labelSmall,
+                                                if (payment.description.isNotBlank()) {
+                                                    Text(payment.description, style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 }
                                             }
@@ -364,28 +363,26 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                     }
                     item {
                         SectionCard(title = stringResource(R.string.label_expense_summary)) {
-                            val totalReceived = state.companyPayments.sumOf { it.amountToman }
-                            val cashboxBalance = Math.subtractExact(
-                                totalReceived,
-                                state.periodReport.totalExpensesToman,
-                            )
+                            val approvedTotal = state.financialPosition.totalApprovedExpensesToman
                             StatRow("هزینه‌های تأییدشده",
-                                NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
+                                NumberFormatter.formatMoney(approvedTotal, currencyUnit))
                             StatRow("تنخواه دریافتی",
-                                NumberFormatter.formatMoney(totalReceived, currencyUnit))
+                                NumberFormatter.formatMoney(state.financialPosition.totalReceivedToman, currencyUnit))
                             StatRow("مانده صندوق تنخواه",
-                                NumberFormatter.formatMoney(cashboxBalance, currencyUnit), emphasised = true)
+                                NumberFormatter.formatMoney(state.financialPosition.cashboxBalanceToman, currencyUnit), emphasised = true)
                         }
                     }
                     item {
                         SectionCard(title = stringResource(R.string.reports_expenses), icon = Icons.Filled.ReceiptLong) {
-                            if (state.expenseRows.isEmpty()) {
+                            val approvedExpenses = state.financialExpenses.filter { it.status == ExpenseDecisionStatus.APPROVED }
+                            if (approvedExpenses.isEmpty()) {
                                 EmptyState(stringResource(R.string.label_no_data))
                             } else {
-                                state.expenseRows.forEach { row ->
+                                approvedExpenses.forEach { expense ->
                                     StatRow(
-                                        label = "${DateFormatter.format(row.expense.dateEpochDay)} — ${row.expense.description}",
-                                        value = NumberFormatter.formatMoney(row.expense.amountToman, currencyUnit),
+                                        label = "${DateFormatter.format(expense.dateEpochDay)} — ${expense.description}",
+                                        value = NumberFormatter.formatMoney(expense.amountToman, currencyUnit),
+                                        hint = expense.invoiceNumber.takeIf { it.isNotBlank() }?.let { "فاکتور: $it" },
                                     )
                                 }
                             }
