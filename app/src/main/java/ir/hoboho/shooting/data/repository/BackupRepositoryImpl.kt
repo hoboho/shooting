@@ -16,9 +16,19 @@ import ir.hoboho.shooting.data.local.OperationDao
 import ir.hoboho.shooting.data.local.ProjectDao
 import ir.hoboho.shooting.data.local.ShootingDatabase
 import ir.hoboho.shooting.data.local.WorkdayDao
+import ir.hoboho.shooting.data.local.PettyCashReceiptDao
+import ir.hoboho.shooting.data.local.PettyCashReceiptEntity
+import ir.hoboho.shooting.data.local.FinancialExpenseDao
+import ir.hoboho.shooting.data.local.FinancialExpenseEntity
+import ir.hoboho.shooting.data.local.ExpenseSubmissionDao
+import ir.hoboho.shooting.data.local.ExpenseSubmissionCaseEntity
+import ir.hoboho.shooting.data.local.ExpenseSubmissionItemEntity
+import ir.hoboho.shooting.data.local.ExpenseSubmissionAttemptEntity
 import ir.hoboho.shooting.data.mapper.toDomain
 import ir.hoboho.shooting.data.mapper.toEntities
 import ir.hoboho.shooting.data.mapper.toEntity
+import ir.hoboho.shooting.data.mapper.toFinanceDomain
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.backup.RestoreStrategy
 import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.Workday
@@ -45,6 +55,9 @@ class BackupRepositoryImpl @Inject constructor(
     private val companyPaymentDao: CompanyPaymentDao,
     private val cashLedgerDao: CashLedgerDao,
     private val settingDao: AppSettingDao,
+    private val pettyCashReceiptDao: PettyCashReceiptDao,
+    private val financialExpenseDao: FinancialExpenseDao,
+    private val expenseSubmissionDao: ExpenseSubmissionDao,
 ) : BackupRepository {
 
     override suspend fun snapshot(): BackupData = db.withTransaction {
@@ -79,16 +92,27 @@ class BackupRepositoryImpl @Inject constructor(
         }
         val payments = companyPaymentDao.getAll().map { it.toDomain() }
         val ledger = ledgerSnapshot(expenses, payments, cashLedgerDao.getAll())
+        val newReceipts = pettyCashReceiptDao.getAllOldestFirst().map { it.toFinanceDomain() }
+        val newExpenses = financialExpenseDao.getAllOldestFirst().map { it.toFinanceDomain() }
+        val submissionItems = expenseSubmissionDao.getAllItems()
+        val submissionCases = expenseSubmissionDao.getCases().map { case ->
+            case.toFinanceDomain(submissionItems.filter { it.caseId == case.id }.map { it.expenseId })
+        }
+        val submissionAttempts = expenseSubmissionDao.getAllAttempts().map { it.toFinanceDomain() }
         BackupData(
             settings = settingDao.getAll().toDomain(),
             projects = projects,
             workdays = workdays,
             operations = operationDao.getAll().map { it.toDomain() },
             cableTypes = cableTypeDao.getAll().map { it.toDomain() },
-            categories = categories,
-            expenses = expenses,
-            companyPayments = payments,
-            cashLedger = ledger,
+            categories = emptyList(),
+            expenses = emptyList(),
+            companyPayments = emptyList(),
+            cashLedger = emptyList(),
+            pettyCashReceipts = newReceipts,
+            financialExpenses = newExpenses,
+            submissionCases = submissionCases,
+            submissionAttempts = submissionAttempts,
         )
     }
 
@@ -125,6 +149,9 @@ class BackupRepositoryImpl @Inject constructor(
             val existingLedgerRows = if (existingData == null) emptyList() else cashLedgerDao.getAll()
             if (strategy == RestoreStrategy.REPLACE) {
                 // Child-first order keeps every FK satisfied.
+                submissionDaoDeleteAll()
+                pettyCashReceiptDao.deleteAll()
+                financialExpenseDao.deleteAll()
                 companyPaymentDao.deleteAll()
                 cashLedgerDao.deleteAll()
                 operationDao.deleteAll()
