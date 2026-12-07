@@ -153,7 +153,7 @@ class ReportSpecBuilderTest {
     }
 
     @Test
-    fun expenseReport_listsApprovedExpensesReceiptsAndReversalsWithoutSettlements() {
+    fun expenseReport_listsOnlyApprovedExpensesAndPettyCashReceipts() {
         val expense = Expense(
             dateEpochDay = 20_759L, categoryId = 1L, categoryName = "سوخت خودرو",
             amountToman = 1_000_000L, description = "بنزین", companyApproved = true,
@@ -171,13 +171,11 @@ class ReportSpecBuilderTest {
         assertTrue(spec.headerLines.first().contains("مسئول تهیه گزارش"))
         assertTrue(spec.blocks.any { it is PdfBlock.SignatureBlock })
         val tables = spec.blocks.filterIsInstance<PdfBlock.Table>()
-        assertEquals(3, tables.size)
-        assertEquals("۱٬۰۰۰٬۰۰۰", tables[0].rows.single()[5])
-        assertEquals("۱٬۰۰۰٬۰۰۰", tables[2].rows.single()[2])
+        assertEquals(2, tables.size)
+        assertEquals("۱٬۰۰۰٬۰۰۰", tables[0].rows.single()[3])
         val labels = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }.map { it.first }
-        assertTrue(labels.contains("برگشت هزینه‌ها"))
-        assertTrue(labels.contains("خالص گردش مالی دفترکل"))
-        assertTrue(labels.none { it.contains("تسویه") || it.contains("تخصیص") || it.contains("مانده") })
+        assertTrue(labels.contains("مانده صندوق تنخواه"))
+        assertTrue(labels.none { it.contains("برگشت") || it.contains("دسته‌بندی") || it.contains("پروژه") })
     }
 
     @Test
@@ -219,12 +217,12 @@ class ReportSpecBuilderTest {
         val entries = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
         assertTrue(spec.headerLines.first().contains("مسئول تهیه گزارش"))
         assertTrue(spec.blocks.any { it is PdfBlock.SignatureBlock })
-        assertTrue(entries.any { it.first == "مانده خالص دوره" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
-        assertTrue(entries.any { it.first == "کسری دوره" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
+        assertTrue(entries.any { it.first == "مانده صندوق تنخواه" })
+        assertTrue(entries.any { it.first == "کسری صندوق" && it.second.contains("۳٬۰۰۰٬۰۰۰") })
     }
 
     @Test
-    fun projectScopedFinancialReportsDoNotMixGlobalReceiptsIntoCashBalance() {
+    fun projectScopedFinancialReportsStillUseGlobalFinancialPosition() {
         val expense = Expense(dateEpochDay = 20_759L, categoryId = 1L, amountToman = 100L,
             companyApproved = true, projectName = "الف")
         val receipt = ir.hoboho.shooting.domain.model.CompanyPayment(amountToman = 1000L, dateEpochDay = 20_759L)
@@ -235,7 +233,7 @@ class ReportSpecBuilderTest {
         for (report in listOf(detailed, summary)) {
             val entries = report.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
             assertTrue(entries.any { it.first.contains("دریافتی") })
-            assertTrue(entries.none { it.first == "خالص گردش نقدی دوره" || it.first == "کسری خالص گردش دوره" })
+            assertTrue(entries.any { it.first == "مانده صندوق تنخواه" })
         }
     }
 
