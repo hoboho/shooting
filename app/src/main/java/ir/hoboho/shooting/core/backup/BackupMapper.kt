@@ -271,7 +271,7 @@ object BackupMapper {
             categories = emptyList(),
             expenses = emptyList(),
             companyPayments = emptyList(),
-            cashLedger = if (payload.formatVersion >= 2) payload.cashLedger else null,
+            cashLedger = null,
             pettyCashReceipts = receipts,
             financialExpenses = financialExpenses,
             submissionCases = submissionCases,
