@@ -87,6 +87,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val currencyUnit = LocalCurrencyUnit.current
     val pdfReady by viewModel.pdfReady.collectAsStateWithLifecycle()
     val excelFile by viewModel.excelFile.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val excelSaveLauncher = rememberLauncherForActivityResult(
@@ -109,7 +110,6 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     LaunchedEffect(excelFile) {
         excelFile?.let { excelSaveLauncher.launch(it.name) }
     }
-    val snackbar = remember { SnackbarHostState() }
     val allProjectsText = stringResource(R.string.label_all_projects)
     val exportDaily = rememberFileSaveAction(viewModel::exportDailyPdf)
     val exportPeriod = rememberFileSaveAction(viewModel::exportPeriodPdf)
@@ -426,7 +426,10 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             text = "خروجی اکسل تنخواه",
                             onClick = viewModel::exportExpensesExcel,
                             icon = Icons.Filled.TableView,
-                            enabled = state.financialExpenses.any { it.status == ExpenseDecisionStatus.APPROVED },
+                            enabled = state.financialExpenses.any {
+                                it.status == ExpenseDecisionStatus.READY_TO_SUBMIT ||
+                                    it.status == ExpenseDecisionStatus.SUBMITTED
+                            },
                         )
                     }
                     item {
