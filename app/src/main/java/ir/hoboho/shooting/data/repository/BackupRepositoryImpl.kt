@@ -406,12 +406,12 @@ class BackupRepositoryImpl @Inject constructor(
                 if (existing == null) importedReceipts++
             }
 
-            val expenseIds = HashMap<String, Long>()
+            val normalizedExpenseIds = HashMap<String, Long>()
             var importedFinancialExpenses = 0
             for (expense in data.financialExpenses) {
                 val existing = financialExpenseDao.getByUuid(expense.uuid)
                 if (existing != null && !overwrite) {
-                    expenseIds[expense.uuid] = existing.id
+                    normalizedExpenseIds[expense.uuid] = existing.id
                     continue
                 }
                 val now = System.currentTimeMillis()
@@ -426,18 +426,18 @@ class BackupRepositoryImpl @Inject constructor(
                     updatedAt = expense.updatedAtEpochMilli.takeIf { it > 0L } ?: now
                 }
                 val savedId = financialExpenseDao.upsert(entity)
-                expenseIds[expense.uuid] = existing?.id ?: savedId
+                normalizedExpenseIds[expense.uuid] = existing?.id ?: savedId
                 if (existing == null) importedFinancialExpenses++
             }
 
-            val caseIds = HashMap<String, Long>()
+            val normalizedCaseIds = HashMap<String, Long>()
             val caseUuidByDataId = data.submissionCases.associate { it.id to it.uuid }
             val expenseUuidByDataId = data.financialExpenses.associate { it.id to it.uuid }
             var importedCases = 0
             for (submissionCase in data.submissionCases) {
                 val existing = expenseSubmissionDao.getCaseByUuid(submissionCase.uuid)
                 if (existing != null && !overwrite) {
-                    caseIds[submissionCase.uuid] = existing.id
+                    normalizedCaseIds[submissionCase.uuid] = existing.id
                     continue
                 }
                 val savedId = expenseSubmissionDao.upsertCase(
@@ -449,17 +449,17 @@ class BackupRepositoryImpl @Inject constructor(
                         status = submissionCase.status.name,
                     ),
                 )
-                caseIds[submissionCase.uuid] = existing?.id ?: savedId
+                normalizedCaseIds[submissionCase.uuid] = existing?.id ?: savedId
                 if (existing == null) importedCases++
             }
 
             for (submissionCase in data.submissionCases) {
-                val localCaseId = caseIds[submissionCase.uuid]
+                val localCaseId = normalizedCaseIds[submissionCase.uuid]
                     ?: throw BackupIntegrityException("Unknown submission case: ${submissionCase.uuid}")
-                submissionCase.expenseIds.forEach { dataExpenseId ->
+                submissionCase.normalizedExpenseIds.forEach { dataExpenseId ->
                     val expenseUuid = expenseUuidByDataId[dataExpenseId]
                         ?: throw BackupIntegrityException("Unknown submission expense id: $dataExpenseId")
-                    val localExpenseId = expenseIds[expenseUuid]
+                    val localExpenseId = normalizedExpenseIds[expenseUuid]
                         ?: throw BackupIntegrityException("Unknown submission expense: $expenseUuid")
                     if (expenseSubmissionDao.getItem(localCaseId, localExpenseId) == null) {
                         expenseSubmissionDao.insertItems(
@@ -481,9 +481,9 @@ class BackupRepositoryImpl @Inject constructor(
                     ?: throw BackupIntegrityException("Submission attempt has no case: ${attempt.uuid}")
                 val expenseUuid = expenseUuidByDataId[attempt.expenseId]
                     ?: throw BackupIntegrityException("Submission attempt has no expense: ${attempt.uuid}")
-                val localCaseId = caseIds[caseUuid]
+                val localCaseId = normalizedCaseIds[caseUuid]
                     ?: throw BackupIntegrityException("Unknown submission case: $caseUuid")
-                val localExpenseId = expenseIds[expenseUuid]
+                val localExpenseId = normalizedExpenseIds[expenseUuid]
                     ?: throw BackupIntegrityException("Unknown submission expense: $expenseUuid")
                 if (expenseSubmissionDao.getAttemptByUuid(attempt.uuid) == null) {
                     expenseSubmissionDao.insertAttempts(
