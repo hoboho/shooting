@@ -27,7 +27,7 @@ class ExpenseRepositoryImpl @Inject constructor(
 ) : ExpenseRepository {
 
     override fun observeExpenses(): Flow<List<Expense>> =
-        financialRepository.observeExpenses().map { rows -> rows.map(FinancialExpense::toLegacyExpense) }
+        financialRepository.observeExpenses().map { rows -> rows.map { it.toLegacyExpense() } }
 
     override fun observeExpensesInRange(start: Long, end: Long): Flow<List<Expense>> =
         observeExpenses().map { rows -> rows.filter { it.dateEpochDay in start..end } }
@@ -40,7 +40,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             ?.toLegacyExpense()
 
     override suspend fun getAllExpenses(): List<Expense> =
-        financialRepository.observeExpenses().first().map(FinancialExpense::toLegacyExpense)
+        financialRepository.observeExpenses().first().map { it.toLegacyExpense() }
 
     override suspend fun save(expense: Expense): Long =
         financialRepository.saveExpense(
@@ -99,10 +99,10 @@ class ExpenseRepositoryImpl @Inject constructor(
         financialRepository.observePosition().map { CashPosition(it.cashboxBalanceToman) }
 
     override fun observeCompanyPayments(): Flow<List<CompanyPayment>> =
-        financialRepository.observeReceipts().map { rows -> rows.map(PettyCashReceipt::toLegacyPayment) }
+        financialRepository.observeReceipts().map { rows -> rows.map { it.toLegacyPayment() } }
 
     override suspend fun getAllCompanyPayments(): List<CompanyPayment> =
-        financialRepository.observeReceipts().first().map(PettyCashReceipt::toLegacyPayment)
+        financialRepository.observeReceipts().first().map { it.toLegacyPayment() }
 
     override suspend fun recordCompanyPayment(
         amountToman: Long,
