@@ -78,19 +78,14 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
     var datePickerFor by remember { mutableStateOf<FinancialFormKind?>(null) }
     var selectedExpenseIds by remember { mutableStateOf(setOf<Long>()) }
 
-    LaunchedEffect(state.message) {
-        state.message?.let {
-            snackbar.showSnackbar(it)
-            viewModel.consumeMessage()
-        }
-    }
-    LaunchedEffect(state.actionSucceeded) {
+    LaunchedEffect(state.message, state.actionSucceeded) {
         if (state.actionSucceeded) {
             form = null
             decisionDraft = null
             selectedExpenseIds = emptySet()
-            viewModel.consumeMessage()
         }
+        state.message?.let { snackbar.showSnackbar(it) }
+        viewModel.consumeMessage()
     }
 
     val currency = state.currencyUnit
