@@ -1,5 +1,8 @@
 package ir.hoboho.shooting.feature.reports
 
+import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,6 +24,8 @@ import ir.hoboho.shooting.domain.finance.PettyCashReceipt
 import ir.hoboho.shooting.domain.finance.FinancialPosition
 import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.repository.FinancialRepository
+import ir.hoboho.shooting.core.report.TenkhahExcelExporter
+import java.io.File
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
 import ir.hoboho.shooting.domain.report.ReportSpecBuilder
 import ir.hoboho.shooting.domain.report.ReportFileNames
@@ -77,6 +82,7 @@ class ReportsViewModel @Inject constructor(
     private val saver: PublicDownloadSaver,
     private val sharer: FileSharer,
     private val strings: StringProvider,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     val cashLedger = expenseRepository.observeCashLedger()
@@ -88,6 +94,8 @@ class ReportsViewModel @Inject constructor(
     private val selectedWorkdayId = MutableStateFlow<Long?>(null)
     private val _state = MutableStateFlow(ReportsUiState())
     private val _pdfReady = MutableStateFlow(false)
+    private val _excelFile = MutableStateFlow<File?>(null)
+    val excelFile: StateFlow<File?> = _excelFile.asStateFlow()
     val pdfReady: StateFlow<Boolean> = _pdfReady.asStateFlow()
     private var generatedPdf: File? = null
     val state: StateFlow<ReportsUiState> = _state.asStateFlow()
@@ -285,6 +293,27 @@ class ReportsViewModel @Inject constructor(
             }
         }
     }
+
+    fun exportExpensesExcel() {
+        val expenses = _state.value.financialExpenses.filter { it.status == ExpenseDecisionStatus.APPROVED }
+        if (expenses.isEmpty()) {
+            showMessage(strings.get(R.string.msg_no_data_for_pdf))
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val name = "tenkhah-expenses-${DateFormatter.format(_state.value.range.startEpochDay, false).replace('/', '-')}.xlsx"
+                val file = withContext(Dispatchers.IO) {
+                    File(appContext.cacheDir, name).also { TenkhahExcelExporter.write(it, expenses) }
+                }
+                _excelFile.value = file
+            } catch (t: Throwable) {
+                showMessage("ساخت فایل اکسل ناموفق بود.")
+            }
+        }
+    }
+
+    fun consumeExcelFile() { _excelFile.value = null }
 
     fun openGeneratedPdf() { generatedPdf?.let { runCatching { sharer.openPdf(it) } } }
 
