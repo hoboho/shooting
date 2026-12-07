@@ -22,7 +22,7 @@ sealed interface BackupReadResult {
 object BackupCodec {
 
     const val MAGIC = "SHOOTING-BACKUP"
-    const val FORMAT_VERSION = 2
+    const val FORMAT_VERSION = 3
 
     fun encode(payload: BackupPayload): String {
         val canonicalPayload = SimpleJson.stringify(payloadToJson(payload))
@@ -59,6 +59,12 @@ object BackupCodec {
             val payload = payloadFromJson(payloadNode)
             require(payload.formatVersion == version)
             if (version >= 2) require(payloadNode.field("cashLedger").asArr() != null)
+            if (version >= 3) {
+                require(payloadNode.field("pettyCashReceipts").asArr() != null)
+                require(payloadNode.field("financialExpenses").asArr() != null)
+                require(payloadNode.field("submissionCases").asArr() != null)
+                require(payloadNode.field("submissionAttempts").asArr() != null)
+            }
             BackupReadResult.Success(payload, version)
         } catch (t: Throwable) {
             BackupReadResult.Malformed
@@ -93,6 +99,10 @@ object BackupCodec {
         "settlements" to arrOf(p.settlements.map(::settlementToJson)),
         "companyPayments" to arrOf(p.companyPayments.map(::companyPaymentToJson)),
         "cashLedger" to arrOf(p.cashLedger.map(::cashLedgerToJson)),
+        "pettyCashReceipts" to arrOf(p.pettyCashReceipts.map(::pettyCashReceiptToJson)),
+        "financialExpenses" to arrOf(p.financialExpenses.map(::financialExpenseToJson)),
+        "submissionCases" to arrOf(p.submissionCases.map(::submissionCaseToJson)),
+        "submissionAttempts" to arrOf(p.submissionAttempts.map(::submissionAttemptToJson)),
     )
 
     private fun settingsToJson(s: SettingsDto) = objOf(
@@ -181,6 +191,42 @@ object BackupCodec {
         "reversalOfUuid" to JsonValue.Str(e.reversalOfUuid),
     )
 
+    private fun pettyCashReceiptToJson(r: PettyCashReceiptDto) = objOf(
+        "uuid" to JsonValue.Str(r.uuid),
+        "dateEpochDay" to JsonValue.Num(r.dateEpochDay.toString()),
+        "amountToman" to JsonValue.Num(r.amountToman.toString()),
+        "description" to JsonValue.Str(r.description),
+        "createdAt" to JsonValue.Num(r.createdAt.toString()),
+        "updatedAt" to JsonValue.Num(r.updatedAt.toString()),
+    )
+
+    private fun financialExpenseToJson(e: FinancialExpenseDto) = objOf(
+        "uuid" to JsonValue.Str(e.uuid),
+        "dateEpochDay" to JsonValue.Num(e.dateEpochDay.toString()),
+        "amountToman" to JsonValue.Num(e.amountToman.toString()),
+        "description" to JsonValue.Str(e.description),
+        "status" to JsonValue.Str(e.status),
+        "createdAt" to JsonValue.Num(e.createdAt.toString()),
+        "updatedAt" to JsonValue.Num(e.updatedAt.toString()),
+    )
+
+    private fun submissionCaseToJson(c: ExpenseSubmissionCaseDto) = objOf(
+        "uuid" to JsonValue.Str(c.uuid),
+        "createdAt" to JsonValue.Num(c.createdAt.toString()),
+        "closedAt" to JsonValue.Num((c.closedAt ?: 0L).toString()),
+        "status" to JsonValue.Str(c.status),
+        "expenseUuids" to arrOf(c.expenseUuids.map(JsonValue::Str)),
+    )
+
+    private fun submissionAttemptToJson(a: ExpenseSubmissionAttemptDto) = objOf(
+        "uuid" to JsonValue.Str(a.uuid),
+        "caseUuid" to JsonValue.Str(a.caseUuid),
+        "expenseUuid" to JsonValue.Str(a.expenseUuid),
+        "submittedAt" to JsonValue.Num(a.submittedAt.toString()),
+        "decidedAt" to JsonValue.Num((a.decidedAt ?: 0L).toString()),
+        "decision" to JsonValue.Str(a.decision.orEmpty()),
+    )
+
     private fun payloadFromJson(o: JsonValue.Obj): BackupPayload = BackupPayload(
         formatVersion = o.int("formatVersion"),
         appVersionName = o.string("appVersionName"),
@@ -247,6 +293,36 @@ object BackupCodec {
             CashLedgerDto(x.string("uuid"), x.string("idempotencyKey"), x.string("originType"),
                 x.string("originUuid"), x.long("amountToman"), x.long("dateEpochDay"),
                 x.string("description"), x.long("createdAt"), x.string("reversalOfUuid"))
+        } ?: emptyList(),
+        pettyCashReceipts = o.field("pettyCashReceipts").asArr()?.values?.map { v ->
+            val x = v.asObj()!!
+            PettyCashReceiptDto(
+                x.string("uuid"), x.long("dateEpochDay"), x.long("amountToman"),
+                x.string("description"), x.long("createdAt"), x.long("updatedAt"),
+            )
+        } ?: emptyList(),
+        financialExpenses = o.field("financialExpenses").asArr()?.values?.map { v ->
+            val x = v.asObj()!!
+            FinancialExpenseDto(
+                x.string("uuid"), x.long("dateEpochDay"), x.long("amountToman"),
+                x.string("description"), x.string("status"), x.long("createdAt"), x.long("updatedAt"),
+            )
+        } ?: emptyList(),
+        submissionCases = o.field("submissionCases").asArr()?.values?.map { v ->
+            val x = v.asObj()!!
+            ExpenseSubmissionCaseDto(
+                x.string("uuid"), x.long("createdAt"), x.long("closedAt").takeIf { it > 0L },
+                x.string("status"),
+                x.field("expenseUuids").asArr()?.values?.map { it.asString() } ?: emptyList(),
+            )
+        } ?: emptyList(),
+        submissionAttempts = o.field("submissionAttempts").asArr()?.values?.map { v ->
+            val x = v.asObj()!!
+            ExpenseSubmissionAttemptDto(
+                x.string("uuid"), x.string("caseUuid"), x.string("expenseUuid"),
+                x.long("submittedAt"), x.long("decidedAt").takeIf { it > 0L },
+                x.string("decision").takeIf { it.isNotBlank() },
+            )
         } ?: emptyList(),
     )
 }
