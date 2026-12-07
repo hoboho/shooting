@@ -9,7 +9,6 @@ import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.CashPosition
 import ir.hoboho.shooting.domain.model.CashLedgerEntry
 import ir.hoboho.shooting.domain.model.Expense
-import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
@@ -63,14 +62,9 @@ interface ExpenseRepository {
 interface ReferenceRepository {
     fun observeCableTypes(): Flow<List<CableType>>
     fun observeActiveCableTypes(): Flow<List<CableType>>
-    fun observeCategories(): Flow<List<ExpenseCategory>>
-    fun observeActiveCategories(): Flow<List<ExpenseCategory>>
     suspend fun getAllCableTypes(): List<CableType>
-    suspend fun getAllCategories(): List<ExpenseCategory>
     suspend fun addCableType(coreCount: Int): Long
     suspend fun setCableTypeActive(id: Long, active: Boolean)
-    suspend fun addCategory(name: String): Long
-    suspend fun setCategoryActive(id: Long, active: Boolean)
 }
 
 interface SettingsRepository {
