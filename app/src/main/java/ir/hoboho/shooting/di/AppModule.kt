@@ -21,6 +21,9 @@ import ir.hoboho.shooting.data.local.OperationDao
 import ir.hoboho.shooting.data.local.ProjectDao
 import ir.hoboho.shooting.data.local.ShootingDatabase
 import ir.hoboho.shooting.data.local.WorkdayDao
+import ir.hoboho.shooting.data.local.PettyCashReceiptDao
+import ir.hoboho.shooting.data.local.FinancialExpenseDao
+import ir.hoboho.shooting.data.local.ExpenseSubmissionDao
 import ir.hoboho.shooting.domain.model.ReferenceData
 import javax.inject.Singleton
 
@@ -49,6 +52,9 @@ object AppModule {
     @Provides fun provideCompanyPaymentDao(db: ShootingDatabase): CompanyPaymentDao = db.companyPaymentDao()
     @Provides fun provideCashLedgerDao(db: ShootingDatabase): CashLedgerDao = db.cashLedgerDao()
     @Provides fun provideAppSettingDao(db: ShootingDatabase): AppSettingDao = db.appSettingDao()
+    @Provides fun providePettyCashReceiptDao(db: ShootingDatabase): PettyCashReceiptDao = db.pettyCashReceiptDao()
+    @Provides fun provideFinancialExpenseDao(db: ShootingDatabase): FinancialExpenseDao = db.financialExpenseDao()
+    @Provides fun provideExpenseSubmissionDao(db: ShootingDatabase): ExpenseSubmissionDao = db.expenseSubmissionDao()
 }
 
 /**
