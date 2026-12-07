@@ -24,8 +24,13 @@ import androidx.room.RoomDatabase
         CompanyPaymentEntity::class,
         CashLedgerEntryEntity::class,
         AppSettingEntity::class,
+        PettyCashReceiptEntity::class,
+        FinancialExpenseEntity::class,
+        ExpenseSubmissionCaseEntity::class,
+        ExpenseSubmissionItemEntity::class,
+        ExpenseSubmissionAttemptEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class ShootingDatabase : RoomDatabase() {
@@ -39,6 +44,9 @@ abstract class ShootingDatabase : RoomDatabase() {
     abstract fun companyPaymentDao(): CompanyPaymentDao
     abstract fun cashLedgerDao(): CashLedgerDao
     abstract fun appSettingDao(): AppSettingDao
+    abstract fun pettyCashReceiptDao(): PettyCashReceiptDao
+    abstract fun financialExpenseDao(): FinancialExpenseDao
+    abstract fun expenseSubmissionDao(): ExpenseSubmissionDao
 
     companion object {
         const val NAME = "shooting.db"
