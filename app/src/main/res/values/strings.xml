@@ -196,7 +196,7 @@
     <string name="backup_legacy_warning">این فایل قدیمی وضعیت تایید هزینه و تاریخچهٔ کامل دفتر نقدی را ذخیره نکرده است؛ پیش از بازیابی، اطلاعات مالی را بررسی کنید.</string>
     <string name="backup_restore_conflict">اطلاعات پشتیبان با داده‌های فعلی سازگار نیست؛ بازیابی اعمال نشد.</string>
     <string name="backup_exported_at">تاریخ ایجاد</string>
-    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | دریافتی‌ها: %5$s</string>
+    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | تنخواه‌ها: %5$s | پرونده‌ها: %6$s | سوابق ارسال: %7$s</string>
     <string name="backup_strategy">روش بازیابی</string>
     <string name="backup_strategy_add_only">فقط افزودن (داده های فعلی تغییر نمی کنند)</string>
     <string name="backup_strategy_merge">ادغام و به روز رسانی موارد همسان</string>
