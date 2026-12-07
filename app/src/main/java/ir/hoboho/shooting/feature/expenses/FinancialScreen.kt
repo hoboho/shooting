@@ -296,15 +296,7 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                             val selectable = expense.status == ExpenseDecisionStatus.READY_TO_SUBMIT ||
                                 expense.status == ExpenseDecisionStatus.REJECTED
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    form = FinancialFormDraft(
-                                        FinancialFormKind.EXPENSE,
-                                        expense.id,
-                                        expense.dateEpochDay,
-                                        NumberFormatter.amountInputValue(expense.amountToman, currency).orEmpty(),
-                                        expense.description,
-                                    )
-                                }.padding(vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (selectable) {
@@ -316,7 +308,17 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                                         },
                                     )
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier.weight(1f).clickable {
+                                        form = FinancialFormDraft(
+                                            FinancialFormKind.EXPENSE,
+                                            expense.id,
+                                            expense.dateEpochDay,
+                                            NumberFormatter.amountInputValue(expense.amountToman, currency).orEmpty(),
+                                            expense.description,
+                                        )
+                                    },
+                                ) {
                                     Text(DateFormatter.format(expense.dateEpochDay), style = MaterialTheme.typography.bodyMedium)
                                     Text(expense.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(expense.status.toPersianStatus(), style = MaterialTheme.typography.labelSmall)
