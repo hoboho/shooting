@@ -37,6 +37,7 @@ data class ExpenseSubmissionCase(
     val expenseIds: List<Long>,
     val status: SubmissionCaseStatus = SubmissionCaseStatus.OPEN,
     val uuid: String = "",
+    val closedAtEpochMilli: Long? = null,
 )
 
 enum class SubmissionDecision { APPROVED, REJECTED }
