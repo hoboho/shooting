@@ -307,64 +307,66 @@ object ReportSpecBuilder {
     ): PdfDocumentSpec {
         val approved = rows.filter { it.expense.companyApproved }
         val expenseRows = approved.mapIndexed { index, row ->
-            val e = row.expense
+            val expense = row.expense
             listOf(
                 persianInt(index + 1),
-                DateFormatter.format(e.dateEpochDay),
-                e.categoryName,
-                e.description.ifBlank { NumberFormatter.EM_DASH },
-                e.projectName ?: NumberFormatter.EM_DASH,
-                NumberFormatter.formatMoneyValue(e.amountToman, currencyUnit),
+                DateFormatter.format(expense.dateEpochDay),
+                expense.description.ifBlank { NumberFormatter.EM_DASH },
+                NumberFormatter.formatMoneyValue(expense.amountToman, currencyUnit),
             )
         }
         val totalApproved = approved.sumOf { it.expense.amountToman }
         val receipts = companyPayments.filter { it.dateEpochDay in range.startEpochDay..range.endEpochDay }
         val received = receipts.sumOf { it.amountToman }
-        val periodLedger = cashLedger.filter { it.dateEpochDay in range.startEpochDay..range.endEpochDay }
-        val reversals = periodLedger.filter { it.originType == "REVERSAL" }
-        val reversedTotal = reversals.sumOf { it.amountToman }
-        val net = if (periodLedger.isNotEmpty()) periodLedger.sumOf { it.amountToman } else received - totalApproved
-        val receiptRows = receipts.map { listOf(DateFormatter.format(it.dateEpochDay), it.receiptReference.ifBlank { NumberFormatter.EM_DASH }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit), it.note.ifBlank { NumberFormatter.EM_DASH }) }
+        val balance = Math.subtractExact(received, totalApproved)
+        val receiptRows = receipts.map { receipt ->
+            listOf(
+                DateFormatter.format(receipt.dateEpochDay),
+                receipt.receiptReference.ifBlank { receipt.note.ifBlank { NumberFormatter.EM_DASH } },
+                NumberFormatter.formatMoneyValue(receipt.amountToman, currencyUnit),
+            )
+        }
         return PdfDocumentSpec(
             title = ReportText.TITLE_EXPENSES,
             subtitle = DateFormatter.formatRange(range),
             headerLines = preparerHeader(operatorName) + "شماره گزارش: FIN-${range.startEpochDay}-${range.endEpochDay}",
             blocks = listOf(
                 PdfBlock.KeyValueList(
-                    nonEmptyInfoRows(buildList {
-                        add("جمع هزینه‌ها" to money(totalApproved, currencyUnit))
-                        add("تنخواه دریافتی" to money(received, currencyUnit))
-                        add("برگشت هزینه‌ها" to money(reversedTotal, currencyUnit))
-                        if (!projectScoped) add("خالص گردش مالی دفترکل" to money(net, currencyUnit))
-                    }),
-                    emphasisedLabels = setOf("خالص گردش مالی دفترکل"),
+                    nonEmptyInfoRows(
+                        listOf(
+                            "جمع هزینه‌های تأییدشده" to money(totalApproved, currencyUnit),
+                            "تنخواه دریافتی" to money(received, currencyUnit),
+                            "مانده صندوق تنخواه" to money(balance, currencyUnit),
+                        ),
+                    ),
+                    emphasisedLabels = setOf("مانده صندوق تنخواه"),
                 ),
                 PdfBlock.Table(
                     columns = listOf(
                         PdfColumn(ReportText.ROW, 0.5f, 26f),
                         PdfColumn(ReportText.DATE, 1f),
-                        PdfColumn(ReportText.CATEGORY, 1.2f),
-                        PdfColumn(ReportText.DESCRIPTION, 1.5f),
-                        PdfColumn(ReportText.PROJECT, 1.1f),
+                        PdfColumn(ReportText.DESCRIPTION, 2.5f),
                         PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1.1f),
                     ),
-                    header = listOf(ReportText.ROW, ReportText.DATE, ReportText.CATEGORY, ReportText.DESCRIPTION, ReportText.PROJECT, "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = nonEmptyRows(expenseRows, 6),
-                    caption = "لیست هزینه‌ها",
-                    aligns = List(6) { PdfAlign.CENTER },
+                    header = listOf(
+                        ReportText.ROW, ReportText.DATE, ReportText.DESCRIPTION,
+                        "${ReportText.AMOUNT} (${currencyUnit.label})",
+                    ),
+                    rows = nonEmptyRows(expenseRows, 4),
+                    caption = "فهرست هزینه‌ها",
+                    aligns = List(4) { PdfAlign.CENTER },
                 ),
                 PdfBlock.Table(
-                    columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.RECEIPT, 1.2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f), PdfColumn(ReportText.NOTES, 2f)),
-                    header = listOf(ReportText.DATE, ReportText.RECEIPT, "${ReportText.AMOUNT} (${currencyUnit.label})", ReportText.NOTES),
-                    rows = nonEmptyRows(receiptRows, 4),
-                    caption = "لیست دریافتی‌ها",
-                    aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER, PdfAlign.START),
-                ),
-                PdfBlock.Table(
-                    columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.DESCRIPTION, 2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
-                    header = listOf(ReportText.DATE, ReportText.DESCRIPTION, "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = nonEmptyRows(reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) }, 3),
-                    caption = "برگشت هزینه‌ها",
+                    columns = listOf(
+                        PdfColumn(ReportText.DATE, 1f),
+                        PdfColumn("توضیحات", 2f),
+                        PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f),
+                    ),
+                    header = listOf(
+                        ReportText.DATE, "توضیحات", "${ReportText.AMOUNT} (${currencyUnit.label})",
+                    ),
+                    rows = nonEmptyRows(receiptRows, 3),
+                    caption = "تنخواه‌های دریافتی",
                     aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER),
                 ),
                 PdfBlock.SignatureBlock(preparerName = operatorName),
@@ -384,49 +386,67 @@ object ReportSpecBuilder {
     ): PdfDocumentSpec {
         val approved = rows.filter { it.expense.companyApproved }
         val totalApproved = approved.sumOf { it.expense.amountToman }
-        val totalReceived = companyPayments.filter { it.dateEpochDay in range.startEpochDay..range.endEpochDay }.sumOf { it.amountToman }
-        val periodLedger = cashLedger.filter { it.dateEpochDay in range.startEpochDay..range.endEpochDay }
-        val reversals = periodLedger.filter { it.originType == "REVERSAL" }
-        val reversedTotal = reversals.sumOf { it.amountToman }
-        val balance = if (periodLedger.isNotEmpty()) periodLedger.sumOf { it.amountToman } else totalReceived - totalApproved
-        val categoryRows = approved.groupBy { it.expense.categoryName }.map { (name, items) ->
-            items.sumOf { it.expense.amountToman } to listOf(name, persianInt(items.size), NumberFormatter.formatMoneyValue(items.sumOf { it.expense.amountToman }, currencyUnit))
-        }.sortedByDescending { it.first }.map { it.second }
-        val projectRows = approved.groupBy { it.expense.projectName ?: NumberFormatter.EM_DASH }.map { (name, items) ->
-            items.sumOf { it.expense.amountToman } to listOf(name, persianInt(items.size), NumberFormatter.formatMoneyValue(items.sumOf { it.expense.amountToman }, currencyUnit))
-        }.sortedByDescending { it.first }.map { it.second }
+        val receipts = companyPayments.filter { it.dateEpochDay in range.startEpochDay..range.endEpochDay }
+        val totalReceived = receipts.sumOf { it.amountToman }
+        val balance = Math.subtractExact(totalReceived, totalApproved)
+        val expenseRows = approved.map { row ->
+            listOf(
+                DateFormatter.format(row.expense.dateEpochDay),
+                row.expense.description.ifBlank { NumberFormatter.EM_DASH },
+                NumberFormatter.formatMoneyValue(row.expense.amountToman, currencyUnit),
+            )
+        }
+        val receiptRows = receipts.map { receipt ->
+            listOf(
+                DateFormatter.format(receipt.dateEpochDay),
+                receipt.receiptReference.ifBlank { receipt.note.ifBlank { NumberFormatter.EM_DASH } },
+                NumberFormatter.formatMoneyValue(receipt.amountToman, currencyUnit),
+            )
+        }
         return PdfDocumentSpec(
             title = "خلاصه مالی",
             subtitle = DateFormatter.formatRange(range),
             headerLines = preparerHeader(operatorName) + "شماره گزارش: FIN-${range.startEpochDay}-${range.endEpochDay}",
-            blocks = buildList {
-                add(PdfBlock.KeyValueList(nonEmptyInfoRows(buildList {
-                    add("جمع هزینه‌ها" to money(totalApproved, currencyUnit))
-                    add("تنخواه دریافتی" to money(totalReceived, currencyUnit))
-                    add("برگشت هزینه‌ها" to money(reversedTotal, currencyUnit))
-                    if (!projectScoped) {
-                        add("مانده خالص دوره" to money(balance, currencyUnit))
-                        add("کسری دوره" to money((-balance).coerceAtLeast(0L), currencyUnit))
-                    }
-                }), emphasisedLabels = setOf("مانده خالص دوره", "کسری دوره")))
-                add(PdfBlock.Table(
-                    columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.DESCRIPTION, 2f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
-                    header = listOf(ReportText.DATE, ReportText.DESCRIPTION, "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = nonEmptyRows(reversals.map { listOf(DateFormatter.format(it.dateEpochDay), it.description.ifBlank { "برگشت هزینه" }, NumberFormatter.formatMoneyValue(it.amountToman, currencyUnit)) }, 3),
-                    caption = "برگشت هزینه‌ها",
-                ))
-                add(PdfBlock.Table(
-                    columns = listOf(PdfColumn(ReportText.CATEGORY, 1.5f), PdfColumn("تعداد", 0.7f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
-                    header = listOf(ReportText.CATEGORY, "تعداد", "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = nonEmptyRows(categoryRows, 3), caption = "هزینه‌ها به تفکیک دسته‌بندی",
-                ))
-                add(PdfBlock.Table(
-                    columns = listOf(PdfColumn(ReportText.PROJECT, 1.5f), PdfColumn("تعداد", 0.7f), PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f)),
-                    header = listOf(ReportText.PROJECT, "تعداد", "${ReportText.AMOUNT} (${currencyUnit.label})"),
-                    rows = nonEmptyRows(projectRows, 3), caption = "هزینه‌ها به تفکیک پروژه",
-                ))
-                add(PdfBlock.SignatureBlock(preparerName = operatorName))
-            },
+            blocks = listOf(
+                PdfBlock.KeyValueList(
+                    nonEmptyInfoRows(
+                        listOf(
+                            "جمع هزینه‌های تأییدشده" to money(totalApproved, currencyUnit),
+                            "تنخواه دریافتی" to money(totalReceived, currencyUnit),
+                            "مانده صندوق تنخواه" to money(balance, currencyUnit),
+                            "کسری صندوق" to money((-balance).coerceAtLeast(0L), currencyUnit),
+                        ),
+                    ),
+                    emphasisedLabels = setOf("مانده صندوق تنخواه", "کسری صندوق"),
+                ),
+                PdfBlock.Table(
+                    columns = listOf(
+                        PdfColumn(ReportText.DATE, 1f),
+                        PdfColumn(ReportText.DESCRIPTION, 2f),
+                        PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f),
+                    ),
+                    header = listOf(
+                        ReportText.DATE, ReportText.DESCRIPTION,
+                        "${ReportText.AMOUNT} (${currencyUnit.label})",
+                    ),
+                    rows = nonEmptyRows(expenseRows, 3),
+                    caption = "فهرست هزینه‌ها",
+                ),
+                PdfBlock.Table(
+                    columns = listOf(
+                        PdfColumn(ReportText.DATE, 1f),
+                        PdfColumn("توضیحات", 2f),
+                        PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f),
+                    ),
+                    header = listOf(
+                        ReportText.DATE, "توضیحات",
+                        "${ReportText.AMOUNT} (${currencyUnit.label})",
+                    ),
+                    rows = nonEmptyRows(receiptRows, 3),
+                    caption = "تنخواه‌های دریافتی",
+                ),
+                PdfBlock.SignatureBlock(preparerName = operatorName),
+            ),
         )
     }
 
