@@ -60,6 +60,7 @@ private data class FinancialFormDraft(
     val dateEpochDay: Long = JalaliCalendar.todayEpochDay(),
     val amount: String = "",
     val description: String = "",
+    val invoiceNumber: String = "",
 )
 private data class FinancialDeleteDraft(val kind: FinancialFormKind, val id: Long)
 private data class FinancialDecisionDraft(
@@ -118,6 +119,14 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                         suffix = { Text(currency.label) },
                         singleLine = true,
                     )
+                    if (current.kind == FinancialFormKind.EXPENSE) {
+                        OutlinedTextField(
+                            value = current.invoiceNumber,
+                            onValueChange = { form = current.copy(invoiceNumber = it) },
+                            label = { Text("شماره فاکتور") },
+                            singleLine = true,
+                        )
+                    }
                     OutlinedTextField(
                         value = current.description,
                         onValueChange = { form = current.copy(description = it) },
@@ -135,7 +144,7 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                 TextButton(enabled = !state.saving, onClick = {
                     when (current.kind) {
                         FinancialFormKind.RECEIPT -> viewModel.saveReceipt(
-                            current.id, current.dateEpochDay, current.amount, current.description,
+                            current.id, current.dateEpochDay, current.amount, current.description, current.invoiceNumber,
                         )
                         FinancialFormKind.EXPENSE -> viewModel.saveExpense(
                             current.id, current.dateEpochDay, current.amount, current.description,
@@ -316,11 +325,15 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                                             expense.dateEpochDay,
                                             NumberFormatter.amountInputValue(expense.amountToman, currency).orEmpty(),
                                             expense.description,
+                                            expense.invoiceNumber,
                                         )
                                     },
                                 ) {
                                     Text(DateFormatter.format(expense.dateEpochDay), style = MaterialTheme.typography.bodyMedium)
                                     Text(expense.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (expense.invoiceNumber.isNotBlank()) {
+                                        Text("شماره فاکتور: ${expense.invoiceNumber}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                     Text(expense.status.toPersianStatus(), style = MaterialTheme.typography.labelSmall)
                                 }
                                 Text(NumberFormatter.formatMoney(expense.amountToman, currency), style = MaterialTheme.typography.titleSmall)
