@@ -217,6 +217,7 @@ class BackupRepositoryImpl @Inject constructor(
                     dateEpochDay = expense.dateEpochDay
                     amountToman = expense.amountToman
                     description = expense.description
+                    invoiceNumber = expense.invoiceNumber
                     status = expense.status.name
                     createdAt = expense.createdAtEpochMilli.takeIf { it > 0L } ?: existing?.createdAt ?: now
                     updatedAt = expense.updatedAtEpochMilli.takeIf { it > 0L } ?: now
