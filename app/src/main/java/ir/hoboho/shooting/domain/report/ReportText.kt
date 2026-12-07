@@ -35,7 +35,7 @@ object ReportText {
     const val EXPENSE_SUMMARY = "هزینه‌ها و دریافتی‌ها (تومان)"
     const val TOTAL_EXPENSES = "جمع هزینه‌ها"
     const val TOTAL_RECEIVED = "جمع دریافتی"
-    const val TOTAL_OUTSTANDING = "مانده مطالبات"
+    const val TOTAL_OUTSTANDING = "مانده صندوق تنخواه"
     const val EXPENSE_LIST = "فهرست هزینه‌ها"
     const val RECEIPT_LIST = "جزئیات دریافتی‌ها"
     const val LENGTH_NOTE = "طول ها بر حسب متر و مبالغ بر حسب تومان هستند."
