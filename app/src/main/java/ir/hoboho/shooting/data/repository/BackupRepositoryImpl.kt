@@ -438,7 +438,7 @@ class BackupRepositoryImpl @Inject constructor(
             for (submissionCase in data.submissionCases) {
                 val localCaseId = normalizedCaseIds[submissionCase.uuid]
                     ?: throw BackupIntegrityException("Unknown submission case: ${submissionCase.uuid}")
-                submissionCase.normalizedExpenseIds.forEach { dataExpenseId ->
+                submissionCase.expenseIds.forEach { dataExpenseId ->
                     val expenseUuid = expenseUuidByDataId[dataExpenseId]
                         ?: throw BackupIntegrityException("Unknown submission expense id: $dataExpenseId")
                     val localExpenseId = normalizedExpenseIds[expenseUuid]
