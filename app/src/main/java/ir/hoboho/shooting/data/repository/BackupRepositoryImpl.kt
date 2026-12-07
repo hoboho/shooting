@@ -149,7 +149,9 @@ class BackupRepositoryImpl @Inject constructor(
             val existingLedgerRows = if (existingData == null) emptyList() else cashLedgerDao.getAll()
             if (strategy == RestoreStrategy.REPLACE) {
                 // Child-first order keeps every FK satisfied.
-                submissionDaoDeleteAll()
+                expenseSubmissionDao.deleteAllItems()
+                expenseSubmissionDao.deleteAllAttempts()
+                expenseSubmissionDao.deleteAllCases()
                 pettyCashReceiptDao.deleteAll()
                 financialExpenseDao.deleteAll()
                 companyPaymentDao.deleteAll()
