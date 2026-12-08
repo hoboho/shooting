@@ -12,7 +12,7 @@ import java.util.zip.ZipOutputStream
  * Values are written as Persian text so digit rendering is stable across Excel locales.
  */
 object TenkhahExcelExporter {
-    fun write(output: File, expenses: List<FinancialExpense>) {
+    fun write(output: File, expenses: List<FinancialExpense>, caseNumber: Long) {
         val items = expenses.sortedWith(compareBy<FinancialExpense> { it.dateEpochDay }.thenBy { it.id })
         val extraRows = (items.size - 31).coerceAtLeast(0)
         val expenseRowCount = 31 + extraRows
@@ -30,7 +30,7 @@ object TenkhahExcelExporter {
         fun emptyCell(ref: String, style: Int = 2): String = "<c r=\"$ref\" s=\"$style\"/>"
 
         // The original form reserves A1:B3 for the file number.
-        addRow(1, textCell("A1", "2", 1) +
+        addRow(1, textCell("A1", caseNumber.toString(), 1) +
             textCell("C1", "شرکت سرمایه کارکنان ارتباطات و مخابرات(شسکام)", 1) +
             textCell("H1", "تنخواه دار:", 1))
         addRow(2, textCell("C2", "صورت ریز هزینه های قرارداد .شوتینگ فیبرنوری..کد ....................", 1) +
