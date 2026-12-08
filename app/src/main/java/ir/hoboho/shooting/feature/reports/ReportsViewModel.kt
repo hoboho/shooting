@@ -314,7 +314,7 @@ class ReportsViewModel @Inject constructor(
         }
         viewModelScope.launch {
             try {
-                val name = "tenkhah-case-${caseId}.xlsx"
+                val name = "tankhah-no${caseId}.xlsx"
                 val file = withContext(Dispatchers.IO) {
                     File(appContext.cacheDir, name).also { TenkhahExcelExporter.write(it, expenses, caseId) }
                 }
