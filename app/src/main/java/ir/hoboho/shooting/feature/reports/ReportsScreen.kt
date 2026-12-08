@@ -59,6 +59,7 @@ import ir.hoboho.shooting.ui.components.EmptyState
 import ir.hoboho.shooting.ui.components.SectionCard
 import ir.hoboho.shooting.ui.components.ShootingButton
 import ir.hoboho.shooting.ui.components.ShootingDropdown
+import ir.hoboho.shooting.ui.components.ShootingSearchableDropdown
 import ir.hoboho.shooting.ui.components.StatRow
 import ir.hoboho.shooting.ui.components.rememberFileSaveAction
 
@@ -456,7 +457,8 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             if (submissionCases.isEmpty()) {
                                 EmptyState("هنوز پرونده ارسالی ثبت نشده است.")
                             } else {
-                                ChoiceChips(
+                                ShootingSearchableDropdown(
+                                    label = "جست‌وجو و انتخاب پرونده",
                                     options = submissionCases,
                                     selected = selectedCase,
                                     onSelected = { selectedSubmissionCaseId = it.id },
