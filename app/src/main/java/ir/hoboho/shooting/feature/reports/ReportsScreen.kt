@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -90,6 +92,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var selectedSubmissionCaseId by remember { mutableStateOf<Long?>(null) }
     val excelSaveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     ) { uri ->
@@ -426,12 +429,24 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         )
                     }
                     item {
-                        ShootingButton(
-                            text = "خروجی اکسل تنخواه",
-                            onClick = viewModel::exportExpensesExcel,
-                            icon = Icons.Filled.TableView,
-                            enabled = state.financialExpenses.any { it.status == ExpenseDecisionStatus.READY_TO_SUBMIT },
-                        )
+                        SectionCard(title = "خروجی اکسل پرونده ارسال", icon = Icons.Filled.TableView) {
+                            val submissionCases = state.submissionCases.sortedByDescending { it.id }
+                            val selectedCase = submissionCases.firstOrNull { it.id == selectedSubmissionCaseId }
+                                ?: submissionCases.firstOrNull()
+                            ShootingDropdown(
+                                label = "شماره پرونده ارسال",
+                                options = submissionCases,
+                                selected = selectedCase,
+                                onSelected = { selectedSubmissionCaseId = it.id },
+                                labelOf = { "پرونده شماره ${NumberFormatter.formatInteger(it.id.toInt())} — ${it.expenseIds.size} فاکتور" },
+                            )
+                            ShootingButton(
+                                text = "خروجی اکسل پرونده",
+                                onClick = { selectedCase?.let { viewModel.exportExpensesExcel(it.id) } },
+                                icon = Icons.Filled.TableView,
+                                enabled = selectedCase != null,
+                            )
+                        }
                     }
                     item {
                         ShootingButton(
