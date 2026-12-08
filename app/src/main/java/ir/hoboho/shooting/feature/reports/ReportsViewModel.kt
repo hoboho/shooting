@@ -28,6 +28,7 @@ import ir.hoboho.shooting.core.report.TenkhahExcelExporter
 import java.io.File
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
 import ir.hoboho.shooting.domain.report.ReportSpecBuilder
+import ir.hoboho.shooting.domain.report.ExpensePdfScope
 import ir.hoboho.shooting.domain.report.ReportFileNames
 import ir.hoboho.shooting.domain.repository.ExpenseRepository
 import ir.hoboho.shooting.domain.repository.ProjectRepository
@@ -251,20 +252,37 @@ class ReportsViewModel @Inject constructor(
         }
     }
 
-    fun exportExpensesPdf() {
-        val rows = _state.value.expenseRows
-        if (rows.isEmpty()) {
+    fun exportExpensesPdf(scope: ExpensePdfScope = ExpensePdfScope.ALL) {
+        val current = _state.value
+        val visibleExpenses = when (scope) {
+            ExpensePdfScope.ALL -> current.financialExpenses
+            ExpensePdfScope.READY_TO_SUBMIT -> current.financialExpenses.filter {
+                it.status == ExpenseDecisionStatus.READY_TO_SUBMIT
+            }
+            ExpensePdfScope.SENT -> current.financialExpenses.filter {
+                it.status != ExpenseDecisionStatus.READY_TO_SUBMIT
+            }
+        }
+        if (visibleExpenses.isEmpty()) {
             showMessage(strings.get(R.string.msg_no_data_for_pdf)); return
         }
         viewModelScope.launch {
             try {
                 val settings = settingsRepository.getSettings()
-                val spec = ReportSpecBuilder.expenses(
-                    rows, _state.value.range, _state.value.companyPayments,
-                    _state.value.projectFilter != null, cashLedger.value,
-                    settings.operatorName, settings.currencyUnit,
+                val spec = ReportSpecBuilder.financialExpenses(
+                    current.financialExpenses,
+                    current.range,
+                    current.companyPayments,
+                    settings.operatorName,
+                    settings.currencyUnit,
+                    scope,
                 )
-                val name = "expenses-${DateFormatter.format(_state.value.range.startEpochDay, false).replace('/', '-')}.pdf"
+                val suffix = when (scope) {
+                    ExpensePdfScope.ALL -> "all"
+                    ExpensePdfScope.READY_TO_SUBMIT -> "ready"
+                    ExpensePdfScope.SENT -> "sent"
+                }
+                val name = "expenses-$suffix-${DateFormatter.format(current.range.startEpochDay, false).replace('/', '-')}.pdf"
                 val file = withContext(Dispatchers.IO) { writer.writePdf(spec, name) }
                 val saved = persistPdf(file, name)
                 generatedPdf = file
