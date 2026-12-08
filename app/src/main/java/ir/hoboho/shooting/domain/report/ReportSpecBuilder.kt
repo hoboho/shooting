@@ -496,7 +496,6 @@ object ReportSpecBuilder {
         val balance = Math.subtractExact(received, approvedTotal)
         val totalReady = ready.sumOf { it.amountToman }
         val totalSent = sent.sumOf { it.amountToman }
-        val totalVisible = visibleGroups.flatMap { it.second }.sumOf { it.amountToman }
 
         fun statusLabel(status: ExpenseDecisionStatus): String = when (status) {
             ExpenseDecisionStatus.READY_TO_SUBMIT -> "آماده ارسال"
