@@ -19,6 +19,7 @@ import ir.hoboho.shooting.domain.model.PeriodReport
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
 import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
 import ir.hoboho.shooting.domain.finance.PettyCashReceipt
 import ir.hoboho.shooting.domain.finance.FinancialPosition
 import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
@@ -64,6 +65,8 @@ data class ReportsUiState(
     val companyPayments: List<CompanyPayment> = emptyList(),
     val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
     val financialExpenses: List<FinancialExpense> = emptyList(),
+    val allFinancialExpenses: List<FinancialExpense> = emptyList(),
+    val submissionCases: List<ExpenseSubmissionCase> = emptyList(),
     val financialPosition: FinancialPosition = FinancialPosition(0L, 0L),
     val message: String? = null,
 )
@@ -109,6 +112,7 @@ class ReportsViewModel @Inject constructor(
                     financialRepository.observeReceipts(),
                     financialRepository.observeExpenses(),
                     financialRepository.observePosition(),
+                    financialRepository.observeSubmissionCases(),
                     combine(
                         tab,
                         range,
@@ -116,11 +120,12 @@ class ReportsViewModel @Inject constructor(
                         selectedWorkdayId,
                         referenceRepository.observeCableTypes(),
                     ) { t, r, p, s, cables -> ReportsInputs(t, r, p, s, cables) },
-                ) { companyPayments, receipts, financialExpenses, position, inputs ->
+                ) { companyPayments, receipts, financialExpenses, position, submissionCases, inputs ->
                     inputs.copy(
                         companyPayments = companyPayments,
                         pettyCashReceipts = receipts,
                         financialExpenses = financialExpenses,
+                        submissionCases = submissionCases,
                         financialPosition = position,
                     )
                 },
@@ -155,6 +160,8 @@ class ReportsViewModel @Inject constructor(
                     companyPayments = inputs.companyPayments.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
                     pettyCashReceipts = inputs.pettyCashReceipts.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
                     financialExpenses = inputs.financialExpenses.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    allFinancialExpenses = inputs.financialExpenses,
+                    submissionCases = inputs.submissionCases,
                     financialPosition = inputs.financialPosition,
                 )
             }.collect { combined ->
@@ -292,19 +299,24 @@ class ReportsViewModel @Inject constructor(
         }
     }
 
-    fun exportExpensesExcel() {
-        val expenses = _state.value.financialExpenses.filter {
-            it.status == ExpenseDecisionStatus.READY_TO_SUBMIT
+    fun exportExpensesExcel(caseId: Long) {
+        val current = _state.value
+        val submissionCase = current.submissionCases.firstOrNull { it.id == caseId }
+        if (submissionCase == null) {
+            showMessage("پرونده ارسال انتخاب‌شده پیدا نشد.")
+            return
         }
-        if (expenses.isEmpty()) {
-            showMessage(strings.get(R.string.msg_no_data_for_pdf))
+        val expensesById = current.allFinancialExpenses.associateBy { it.id }
+        val expenses = submissionCase.expenseIds.mapNotNull(expensesById::get)
+        if (expenses.isEmpty() || expenses.size != submissionCase.expenseIds.distinct().size) {
+            showMessage("فاکتورهای این پرونده برای خروجی اکسل کامل نیستند.")
             return
         }
         viewModelScope.launch {
             try {
-                val name = "tenkhah-expenses-${DateFormatter.format(_state.value.range.startEpochDay, false).replace('/', '-')}.xlsx"
+                val name = "tenkhah-case-${caseId}.xlsx"
                 val file = withContext(Dispatchers.IO) {
-                    File(appContext.cacheDir, name).also { TenkhahExcelExporter.write(it, expenses) }
+                    File(appContext.cacheDir, name).also { TenkhahExcelExporter.write(it, expenses, caseId) }
                 }
                 _excelFile.value = file
             } catch (t: Throwable) {
@@ -339,6 +351,7 @@ class ReportsViewModel @Inject constructor(
         val companyPayments: List<CompanyPayment> = emptyList(),
         val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
         val financialExpenses: List<FinancialExpense> = emptyList(),
+        val submissionCases: List<ExpenseSubmissionCase> = emptyList(),
         val financialPosition: FinancialPosition = FinancialPosition(0L, 0L),
     )
 }
