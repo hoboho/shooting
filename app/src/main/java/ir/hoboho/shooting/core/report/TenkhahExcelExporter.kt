@@ -17,7 +17,6 @@ object TenkhahExcelExporter {
         val extraRows = (items.size - 31).coerceAtLeast(0)
         val expenseRowCount = 31 + extraRows
         val totalRow = 36 + extraRows
-        val lastExpenseRow = 4 + items.size
         val totalRial = items.fold(0L) { total, expense ->
             Math.addExact(total, Math.multiplyExact(expense.amountToman, 10L))
         }
