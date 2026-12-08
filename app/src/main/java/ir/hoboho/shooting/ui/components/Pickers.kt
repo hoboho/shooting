@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -216,6 +217,86 @@ fun <T> ShootingDropdown(
                     text = { Text(labelOf(option)) },
                     onClick = { onSelected(option); expanded = false },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Editable searchable dropdown for long option lists. Filtering is performed
+ * against the visible label and normalizes Persian/Arabic digits so numeric
+ * identifiers can be searched in either digit form.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ShootingSearchableDropdown(
+    label: String,
+    options: List<T>,
+    selected: T?,
+    onSelected: (T) -> Unit,
+    labelOf: (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    emptyLabel: String = "موردی پیدا نشد",
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val normalizedQuery = PersianDigits.toLatin(query).trim().lowercase()
+    val filteredOptions = remember(options, query) {
+        if (normalizedQuery.isBlank()) options
+        else options.filter { option ->
+            val visibleLabel = labelOf(option)
+            visibleLabel.lowercase().contains(query.trim().lowercase()) ||
+                PersianDigits.toLatin(visibleLabel).lowercase().contains(normalizedQuery)
+        }
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = {
+            if (enabled) {
+                expanded = it
+                if (it) query = ""
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        OutlinedTextField(
+            value = if (expanded) query else selected?.let(labelOf) ?: "",
+            onValueChange = {
+                query = it
+                expanded = true
+            },
+            label = { Text(label) },
+            enabled = enabled,
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false; query = "" },
+            modifier = Modifier.heightIn(max = 320.dp),
+        ) {
+            if (filteredOptions.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(emptyLabel) },
+                    enabled = false,
+                    onClick = {},
+                )
+            } else {
+                filteredOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(labelOf(option)) },
+                        onClick = {
+                            onSelected(option)
+                            expanded = false
+                            query = ""
+                        },
+                    )
+                }
             }
         }
     }
