@@ -168,6 +168,9 @@ class ShootingDatabaseTest {
         backups().restore(incoming, RestoreStrategy.MERGE)
         assertThat(financials().observeExpenses().first()).hasSize(1)
         assertThat(financials().observeReceipts().first()).hasSize(1)
+        assertThat(financials().observeExpenses().first().single().status)
+            .isEqualTo(ExpenseDecisionStatus.READY_TO_SUBMIT)
+        assertThat(financials().observeSubmissionCases().first()).isEmpty()
 
         backups().restore(incoming, RestoreStrategy.REPLACE)
         val restored = backups().snapshot()
