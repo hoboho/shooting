@@ -158,7 +158,6 @@
     <string name="reports_pdf_expenses">خروجی فایل هزینه‌ها</string>
     <string name="reports_total_length">مجموع طول شوتینگ</string>
     <string name="reports_expense_totals">جمع هزینه‌ها</string>
-    <string name="reports_note_length_money">مقادیر طول (متر) و مبالغ (تومان) همواره جداگانه نمایش داده می شوند.</string>
     <string name="msg_pdf_saved">فایل ساخته و ذخیره شد: %1$s</string>
     <string name="msg_pdf_failed">ساخت فایل ناموفق بود.</string>
     <string name="msg_save_failed">ذخیره فایل ناموفق بود؛ فایل همچنان قابل ارسال است.</string>
