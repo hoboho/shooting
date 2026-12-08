@@ -18,8 +18,8 @@ concurrency:
 
 env:
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx3g
-  # Version build component for the 2.3.5 release.
-  SHOOTING_VERSION_BUILD: 5
+  # Each workflow run receives a higher debug/release build component.
+  SHOOTING_VERSION_BUILD: ${{ github.run_number }}
 
 permissions:
   contents: read
