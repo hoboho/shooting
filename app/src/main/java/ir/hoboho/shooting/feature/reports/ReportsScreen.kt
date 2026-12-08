@@ -319,9 +319,6 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         SectionCard(title = stringResource(R.string.label_expense_summary), icon = Icons.Filled.AccountBalanceWallet) {
                             StatRow(stringResource(R.string.reports_expense_totals),
                                 NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
-                            Text(stringResource(R.string.reports_note_length_money),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     item {
@@ -425,6 +422,30 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         }
                     }
                     item {
+                        SectionCard(title = "خروجی اکسل پرونده ارسال", icon = Icons.Filled.TableView) {
+                            val submissionCases = state.submissionCases.sortedByDescending { it.id }
+                            val selectedCase = submissionCases.firstOrNull { it.id == selectedSubmissionCaseId }
+                                ?: submissionCases.firstOrNull()
+                            if (submissionCases.isEmpty()) {
+                                EmptyState("هنوز پرونده ارسالی ثبت نشده است.")
+                            } else {
+                                ShootingSearchableDropdown(
+                                    label = "جست‌وجو و انتخاب پرونده",
+                                    options = submissionCases,
+                                    selected = selectedCase,
+                                    onSelected = { selectedSubmissionCaseId = it.id },
+                                    labelOf = { "پرونده ${NumberFormatter.formatInteger(it.id.toInt())} · ${NumberFormatter.formatInteger(it.expenseIds.size)} فاکتور" },
+                                )
+                            }
+                            ShootingButton(
+                                text = "خروجی اکسل پرونده",
+                                onClick = { selectedCase?.let { viewModel.exportExpensesExcel(it.id) } },
+                                icon = Icons.Filled.TableView,
+                                enabled = selectedCase != null,
+                            )
+                        }
+                    }
+                    item {
                         SectionCard(title = "محتوای خروجی PDF", icon = Icons.Filled.PictureAsPdf) {
                             ChoiceChips(
                                 options = ExpensePdfScope.entries,
@@ -446,30 +467,6 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                                 onClick = exportExpenses,
                                 icon = Icons.Filled.PictureAsPdf,
                                 enabled = hasExpensesForScope,
-                            )
-                        }
-                    }
-                    item {
-                        SectionCard(title = "خروجی اکسل پرونده ارسال", icon = Icons.Filled.TableView) {
-                            val submissionCases = state.submissionCases.sortedByDescending { it.id }
-                            val selectedCase = submissionCases.firstOrNull { it.id == selectedSubmissionCaseId }
-                                ?: submissionCases.firstOrNull()
-                            if (submissionCases.isEmpty()) {
-                                EmptyState("هنوز پرونده ارسالی ثبت نشده است.")
-                            } else {
-                                ShootingSearchableDropdown(
-                                    label = "جست‌وجو و انتخاب پرونده",
-                                    options = submissionCases,
-                                    selected = selectedCase,
-                                    onSelected = { selectedSubmissionCaseId = it.id },
-                                    labelOf = { "پرونده ${NumberFormatter.formatInteger(it.id.toInt())} · ${NumberFormatter.formatInteger(it.expenseIds.size)} فاکتور" },
-                                )
-                            }
-                            ShootingButton(
-                                text = "خروجی اکسل پرونده",
-                                onClick = { selectedCase?.let { viewModel.exportExpensesExcel(it.id) } },
-                                icon = Icons.Filled.TableView,
-                                enabled = selectedCase != null,
                             )
                         }
                     }
