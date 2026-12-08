@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
@@ -78,6 +79,7 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
     var decisionDraft by remember { mutableStateOf<FinancialDecisionDraft?>(null) }
     var datePickerFor by remember { mutableStateOf<FinancialFormKind?>(null) }
     var selectedExpenseIds by remember { mutableStateOf(setOf<Long>()) }
+    var approvedExpensesExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.message, state.actionSucceeded) {
         if (state.actionSucceeded) {
@@ -90,10 +92,11 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
     }
 
     val currency = state.currencyUnit
-    val eligibleExpenses = state.expenses.filter {
+    val readyExpenses = state.expenses.filter {
         it.status == ExpenseDecisionStatus.READY_TO_SUBMIT ||
             it.status == ExpenseDecisionStatus.REJECTED
     }
+    val approvedExpenses = state.expenses.filter { it.status == ExpenseDecisionStatus.APPROVED }
 
     if (form != null) {
         val current = form!!
@@ -253,7 +256,7 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ShootingButton(
-                        text = "ثبت تنخواه دریافتی",
+                        text = "ثبت تنخواه",
                         onClick = { form = FinancialFormDraft(FinancialFormKind.RECEIPT) },
                         icon = Icons.Filled.Add,
                         modifier = Modifier.weight(1f),
@@ -297,26 +300,22 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                 }
             }
             item {
-                SectionCard(title = "هزینه‌ها", icon = Icons.Filled.ReceiptLong) {
-                    if (state.expenses.isEmpty()) {
-                        Text("هنوز هزینه‌ای ثبت نشده است.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionCard(title = "هزینه‌های آماده ارسال", icon = Icons.Filled.ReceiptLong) {
+                    if (readyExpenses.isEmpty()) {
+                        Text("هزینه آماده ارسالی وجود ندارد.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
-                        state.expenses.forEach { expense ->
-                            val selectable = expense.status == ExpenseDecisionStatus.READY_TO_SUBMIT ||
-                                expense.status == ExpenseDecisionStatus.REJECTED
+                        readyExpenses.forEach { expense ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (selectable) {
-                                    Checkbox(
-                                        checked = expense.id in selectedExpenseIds,
-                                        onCheckedChange = { checked ->
-                                            selectedExpenseIds = if (checked) selectedExpenseIds + expense.id
-                                            else selectedExpenseIds - expense.id
-                                        },
-                                    )
-                                }
+                                Checkbox(
+                                    checked = expense.id in selectedExpenseIds,
+                                    onCheckedChange = { checked ->
+                                        selectedExpenseIds = if (checked) selectedExpenseIds + expense.id
+                                        else selectedExpenseIds - expense.id
+                                    },
+                                )
                                 Column(
                                     modifier = Modifier.weight(1f).clickable {
                                         form = FinancialFormDraft(
@@ -350,6 +349,57 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                     }
                 }
             }
+            if (approvedExpenses.isNotEmpty()) {
+                item {
+                    SectionCard(title = "هزینه‌های تأییدشده", icon = Icons.Filled.ReceiptLong) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "تعداد ${NumberFormatter.formatInteger(approvedExpenses.size)} فاکتور",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(onClick = { approvedExpensesExpanded = !approvedExpensesExpanded }) {
+                                Text(if (approvedExpensesExpanded) "بستن" else "نمایش")
+                            }
+                        }
+                        if (approvedExpensesExpanded) {
+                            approvedExpenses.forEach { expense ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        form = FinancialFormDraft(
+                                            FinancialFormKind.EXPENSE,
+                                            expense.id,
+                                            expense.dateEpochDay,
+                                            NumberFormatter.amountInputValue(expense.amountToman, currency).orEmpty(),
+                                            expense.description,
+                                            expense.invoiceNumber,
+                                        )
+                                    }.padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(DateFormatter.format(expense.dateEpochDay), style = MaterialTheme.typography.bodyMedium)
+                                        Text(
+                                            expense.description,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (expense.invoiceNumber.isNotBlank()) {
+                                            Text("شماره فاکتور: ${expense.invoiceNumber}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Text(expense.status.toPersianStatus(), style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Text(NumberFormatter.formatMoney(expense.amountToman, currency), style = MaterialTheme.typography.titleSmall)
+                                }
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                }
+            }
             item {
                 SectionCard(title = "پرونده‌های ارسال به شرکت", icon = Icons.Filled.ReceiptLong) {
                     if (state.submissionCases.isEmpty()) {
@@ -364,14 +414,20 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                                 val expense = state.expenses.firstOrNull { it.id == expenseId }
                                 if (expense != null) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 7.dp, bottom = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(expense.description, style = MaterialTheme.typography.bodySmall)
-                                            Text(expense.status.toPersianStatus(), style = MaterialTheme.typography.labelSmall)
-                                        }
+                                        Text(DateFormatter.format(expense.dateEpochDay), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                        Text(
+                                            expense.description,
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(NumberFormatter.formatMoney(expense.amountToman, currency), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                        Text(expense.status.toPersianStatus(), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                         if (expense.status == ExpenseDecisionStatus.SUBMITTED) {
                                             TextButton(onClick = {
                                                 decisionDraft = FinancialDecisionDraft(
@@ -379,7 +435,7 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                                                     expense.id,
                                                     NumberFormatter.amountInputValue(expense.amountToman, currency).orEmpty(),
                                                 )
-                                            }) { Text("ثبت نتیجه") }
+                                            }) { Text("نتیجه") }
                                         }
                                     }
                                 }
