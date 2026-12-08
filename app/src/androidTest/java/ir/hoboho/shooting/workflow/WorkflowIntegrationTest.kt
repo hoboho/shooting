@@ -303,6 +303,7 @@ class WorkflowIntegrationTest {
         val rows = allExpenses.map { expense -> ExpenseReportRow(expense) }
         render(ReportSpecBuilder.expenses(rows, range, payments), "expenses-workflow.pdf")
         render(ReportSpecBuilder.expensesExecutiveSummary(rows, payments, range), "financial-summary-workflow.pdf")
+        Unit
     }
 
     @Test
