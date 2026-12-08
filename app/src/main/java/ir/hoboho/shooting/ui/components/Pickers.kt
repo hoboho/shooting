@@ -238,12 +238,13 @@ fun <T> ShootingSearchableDropdown(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     emptyLabel: String = "موردی پیدا نشد",
+    initialOptionLimit: Int = 50,
 ) {
     var expanded by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val normalizedQuery = PersianDigits.toLatin(query).trim().lowercase()
     val filteredOptions = remember(options, query) {
-        if (normalizedQuery.isBlank()) options
+        if (normalizedQuery.isBlank()) options.take(initialOptionLimit.coerceAtLeast(1))
         else options.filter { option ->
             val visibleLabel = labelOf(option)
             visibleLabel.lowercase().contains(query.trim().lowercase()) ||
