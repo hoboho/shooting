@@ -38,7 +38,6 @@ object ReportText {
     const val TOTAL_OUTSTANDING = "مانده صندوق تنخواه"
     const val EXPENSE_LIST = "فهرست هزینه‌ها"
     const val RECEIPT_LIST = "جزئیات دریافتی‌ها"
-    const val LENGTH_NOTE = "طول ها بر حسب متر و مبالغ بر حسب تومان هستند."
     const val RECEIVED = "دریافت‌شده"
     const val PARTIAL_RECEIVED = "دریافت جزئی"
     const val UNRECEIVED = "دریافت‌نشده"
