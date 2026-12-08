@@ -93,6 +93,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selectedSubmissionCaseId by remember { mutableStateOf<Long?>(null) }
+    var selectedExpensePdfScope by remember { mutableStateOf(ExpensePdfScope.ALL) }
     val excelSaveLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     ) { uri ->
@@ -116,7 +117,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val allProjectsText = stringResource(R.string.label_all_projects)
     val exportDaily = rememberFileSaveAction(viewModel::exportDailyPdf)
     val exportPeriod = rememberFileSaveAction(viewModel::exportPeriodPdf)
-    val exportExpenses = rememberFileSaveAction(viewModel::exportExpensesPdf)
+    val exportExpenses = rememberFileSaveAction { viewModel.exportExpensesPdf(selectedExpensePdfScope) }
     val exportExpensesSummary = rememberFileSaveAction(viewModel::exportExpensesSummaryPdf)
     val exportProject = rememberFileSaveAction(viewModel::exportProjectPdf)
 
@@ -422,11 +423,29 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         }
                     }
                     item {
-                        ShootingButton(
-                            text = stringResource(R.string.reports_pdf_expenses),
-                            onClick = exportExpenses,
-                            icon = Icons.Filled.PictureAsPdf,
-                        )
+                        SectionCard(title = "محتوای خروجی PDF", icon = Icons.Filled.PictureAsPdf) {
+                            ChoiceChips(
+                                options = ExpensePdfScope.entries,
+                                selected = selectedExpensePdfScope,
+                                onSelected = { selectedExpensePdfScope = it },
+                                labelOf = { it.label },
+                            )
+                            val hasExpensesForScope = when (selectedExpensePdfScope) {
+                                ExpensePdfScope.ALL -> state.financialExpenses.isNotEmpty()
+                                ExpensePdfScope.READY_TO_SUBMIT -> state.financialExpenses.any {
+                                    it.status == ExpenseDecisionStatus.READY_TO_SUBMIT
+                                }
+                                ExpensePdfScope.SENT -> state.financialExpenses.any {
+                                    it.status != ExpenseDecisionStatus.READY_TO_SUBMIT
+                                }
+                            }
+                            ShootingButton(
+                                text = stringResource(R.string.reports_pdf_expenses),
+                                onClick = exportExpenses,
+                                icon = Icons.Filled.PictureAsPdf,
+                                enabled = hasExpensesForScope,
+                            )
+                        }
                     }
                     item {
                         SectionCard(title = "خروجی اکسل پرونده ارسال", icon = Icons.Filled.TableView) {
