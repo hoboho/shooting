@@ -18,6 +18,15 @@ import ir.hoboho.shooting.domain.model.PeriodReport
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
+
+/** Scope selected for the detailed financial-expense PDF. */
+enum class ExpensePdfScope(val label: String) {
+    ALL("همه هزینه‌ها"),
+    READY_TO_SUBMIT("فقط آماده ارسال"),
+    SENT("فقط ارسال‌شده"),
+}
 
 /** One approved expense with its optional work-area context, for financial reporting. */
 data class ExpenseReportRow(
@@ -447,6 +456,156 @@ object ReportSpecBuilder {
                 ),
                 PdfBlock.SignatureBlock(preparerName = operatorName),
             ),
+        )
+    }
+
+
+    /**
+     * Detailed financial ledger. READY_TO_SUBMIT expenses are shown separately
+     * from every expense that has entered a submission (SUBMITTED/APPROVED/REJECTED).
+     * The default ALL scope keeps both groups in one report with independent subtotals.
+     */
+    fun financialExpenses(
+        expenses: List<FinancialExpense>,
+        range: DateRange,
+        companyPayments: List<CompanyPayment> = emptyList(),
+        operatorName: String = "",
+        currencyUnit: CurrencyUnit = CurrencyUnit.TOMAN,
+        scope: ExpensePdfScope = ExpensePdfScope.ALL,
+    ): PdfDocumentSpec {
+        val inRange = expenses.filter {
+            it.dateEpochDay in range.startEpochDay..range.endEpochDay
+        }.sortedWith(compareBy<FinancialExpense> { it.dateEpochDay }.thenBy { it.id })
+        val ready = inRange.filter { it.status == ExpenseDecisionStatus.READY_TO_SUBMIT }
+        val sent = inRange.filter { it.status != ExpenseDecisionStatus.READY_TO_SUBMIT }
+        val visibleGroups = when (scope) {
+            ExpensePdfScope.ALL -> listOf(
+                "هزینه‌های آماده ارسال" to ready,
+                "هزینه‌های ارسال‌شده" to sent,
+            )
+            ExpensePdfScope.READY_TO_SUBMIT -> listOf("هزینه‌های آماده ارسال" to ready)
+            ExpensePdfScope.SENT -> listOf("هزینه‌های ارسال‌شده" to sent)
+        }
+        val approvedTotal = inRange
+            .filter { it.status == ExpenseDecisionStatus.APPROVED }
+            .sumOf { it.amountToman }
+        val receipts = companyPayments.filter {
+            it.dateEpochDay in range.startEpochDay..range.endEpochDay
+        }
+        val received = receipts.sumOf { it.amountToman }
+        val balance = Math.subtractExact(received, approvedTotal)
+        val totalReady = ready.sumOf { it.amountToman }
+        val totalSent = sent.sumOf { it.amountToman }
+        val totalVisible = visibleGroups.flatMap { it.second }.sumOf { it.amountToman }
+
+        fun statusLabel(status: ExpenseDecisionStatus): String = when (status) {
+            ExpenseDecisionStatus.READY_TO_SUBMIT -> "آماده ارسال"
+            ExpenseDecisionStatus.SUBMITTED -> "در انتظار پاسخ"
+            ExpenseDecisionStatus.APPROVED -> "تأییدشده"
+            ExpenseDecisionStatus.REJECTED -> "ردشده"
+        }
+
+        fun expenseTable(title: String, group: List<FinancialExpense>): PdfBlock.Table {
+            val rows = group.mapIndexed { index, expense ->
+                listOf(
+                    persianInt(index + 1),
+                    DateFormatter.format(expense.dateEpochDay),
+                    expense.invoiceNumber.ifBlank { NumberFormatter.EM_DASH },
+                    expense.description.ifBlank { NumberFormatter.EM_DASH },
+                    NumberFormatter.formatMoneyValue(expense.amountToman, currencyUnit),
+                    statusLabel(expense.status),
+                )
+            }
+            return PdfBlock.Table(
+                columns = listOf(
+                    PdfColumn(ReportText.ROW, 0.45f, 22f),
+                    PdfColumn(ReportText.DATE, 0.8f),
+                    PdfColumn("شماره فاکتور", 0.9f),
+                    PdfColumn(ReportText.DESCRIPTION, 2.0f),
+                    PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1.0f),
+                    PdfColumn(ReportText.STATUS, 0.95f),
+                ),
+                header = listOf(
+                    ReportText.ROW, ReportText.DATE, "شماره فاکتور", ReportText.DESCRIPTION,
+                    "${ReportText.AMOUNT} (${currencyUnit.label})", ReportText.STATUS,
+                ),
+                rows = nonEmptyRows(rows, 6),
+                caption = title,
+                aligns = List(6) { PdfAlign.CENTER },
+            )
+        }
+
+        val summaryEntries = when (scope) {
+            ExpensePdfScope.ALL -> listOf(
+                "تعداد آماده ارسال" to persianInt(ready.size),
+                "جمع آماده ارسال" to money(totalReady, currencyUnit),
+                "تعداد ارسال‌شده" to persianInt(sent.size),
+                "جمع ارسال‌شده" to money(totalSent, currencyUnit),
+                "جمع کل هزینه‌ها" to money(Math.addExact(totalReady, totalSent), currencyUnit),
+            )
+            ExpensePdfScope.READY_TO_SUBMIT -> listOf(
+                "تعداد آماده ارسال" to persianInt(ready.size),
+                "جمع آماده ارسال" to money(totalReady, currencyUnit),
+            )
+            ExpensePdfScope.SENT -> listOf(
+                "تعداد ارسال‌شده" to persianInt(sent.size),
+                "جمع ارسال‌شده" to money(totalSent, currencyUnit),
+            )
+        } + listOf(
+            "تنخواه دریافتی" to money(received, currencyUnit),
+            "هزینه‌های تأییدشده" to money(approvedTotal, currencyUnit),
+            "مانده صندوق تنخواه" to money(balance, currencyUnit),
+        )
+
+        val receiptRows = receipts.map { receipt ->
+            listOf(
+                DateFormatter.format(receipt.dateEpochDay),
+                receipt.receiptReference.ifBlank { receipt.note.ifBlank { NumberFormatter.EM_DASH } },
+                NumberFormatter.formatMoneyValue(receipt.amountToman, currencyUnit),
+            )
+        }
+
+        return PdfDocumentSpec(
+            title = ReportText.TITLE_EXPENSES,
+            subtitle = DateFormatter.formatRange(range),
+            headerLines = preparerHeader(operatorName) +
+                "شماره گزارش: FIN-${range.startEpochDay}-${range.endEpochDay}",
+            blocks = buildList {
+                add(
+                    PdfBlock.KeyValueList(
+                        nonEmptyInfoRows(summaryEntries),
+                        emphasisedLabels = setOf("جمع کل هزینه‌ها", "مانده صندوق تنخواه"),
+                    ),
+                )
+                visibleGroups.forEach { (title, group) ->
+                    add(expenseTable(title, group))
+                    add(
+                        PdfBlock.KeyValueList(
+                            listOf(
+                                "تعداد $title" to persianInt(group.size),
+                                "جمع $title" to money(group.sumOf { it.amountToman }, currencyUnit),
+                            ),
+                            emphasisedLabels = setOf("جمع $title"),
+                        ),
+                    )
+                }
+                add(
+                    PdfBlock.Table(
+                        columns = listOf(
+                            PdfColumn(ReportText.DATE, 1f),
+                            PdfColumn("توضیحات", 2f),
+                            PdfColumn("${ReportText.AMOUNT} (${currencyUnit.label})", 1f),
+                        ),
+                        header = listOf(
+                            ReportText.DATE, "توضیحات", "${ReportText.AMOUNT} (${currencyUnit.label})",
+                        ),
+                        rows = nonEmptyRows(receiptRows, 3),
+                        caption = "تنخواه‌های دریافتی",
+                        aligns = listOf(PdfAlign.CENTER, PdfAlign.START, PdfAlign.CENTER),
+                    ),
+                )
+                add(PdfBlock.SignatureBlock(preparerName = operatorName))
+            },
         )
     }
 
