@@ -110,9 +110,11 @@ class ReportsViewModel @Inject constructor(
                 combine(
                     expenseRepository.observeCompanyPayments(),
                     financialRepository.observeReceipts(),
-                    financialRepository.observeExpenses(),
+                    combine(
+                        financialRepository.observeExpenses(),
+                        financialRepository.observeSubmissionCases(),
+                    ) { financialExpenses, submissionCases -> financialExpenses to submissionCases },
                     financialRepository.observePosition(),
-                    financialRepository.observeSubmissionCases(),
                     combine(
                         tab,
                         range,
@@ -120,12 +122,12 @@ class ReportsViewModel @Inject constructor(
                         selectedWorkdayId,
                         referenceRepository.observeCableTypes(),
                     ) { t, r, p, s, cables -> ReportsInputs(t, r, p, s, cables) },
-                ) { companyPayments, receipts, financialExpenses, position, submissionCases, inputs ->
+                ) { companyPayments, receipts, expenseData, position, inputs ->
                     inputs.copy(
                         companyPayments = companyPayments,
                         pettyCashReceipts = receipts,
-                        financialExpenses = financialExpenses,
-                        submissionCases = submissionCases,
+                        financialExpenses = expenseData.first,
+                        submissionCases = expenseData.second,
                         financialPosition = position,
                     )
                 },
