@@ -176,7 +176,6 @@ object ReportSpecBuilder {
                         aligns = List(7) { PdfAlign.CENTER },
                     ),
                 )
-                add(PdfBlock.Paragraph(ReportText.LENGTH_NOTE, style = PdfTextStyle.Small))
             },
         )
     }
@@ -242,7 +241,6 @@ object ReportSpecBuilder {
                         }),
                     ),
                 )
-                add(PdfBlock.Paragraph(ReportText.LENGTH_NOTE, style = PdfTextStyle.Small))
             },
         )
     }
@@ -298,7 +296,6 @@ object ReportSpecBuilder {
                     caption = ReportText.OPERATIONS,
                     aligns = List(8) { PdfAlign.CENTER },
                 ))
-                add(PdfBlock.Paragraph(ReportText.LENGTH_NOTE, style = PdfTextStyle.Small))
             },
         )
     }
