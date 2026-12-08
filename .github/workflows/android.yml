@@ -51,7 +51,7 @@ jobs:
 
       - name: Resolve monotonic build number
         run: |
-          BUILD_NUMBER=$((GITHUB_RUN_NUMBER - 433))
+          BUILD_NUMBER=$((GITHUB_RUN_NUMBER - 435))
           if [ "$BUILD_NUMBER" -lt 6 ]; then BUILD_NUMBER=6; fi
           echo "SHOOTING_VERSION_BUILD=$BUILD_NUMBER" >> "$GITHUB_ENV"
 
@@ -146,7 +146,7 @@ jobs:
 
       - name: Resolve monotonic build number
         run: |
-          BUILD_NUMBER=$((GITHUB_RUN_NUMBER - 433))
+          BUILD_NUMBER=$((GITHUB_RUN_NUMBER - 435))
           if [ "$BUILD_NUMBER" -lt 6 ]; then BUILD_NUMBER=6; fi
           echo "SHOOTING_VERSION_BUILD=$BUILD_NUMBER" >> "$GITHUB_ENV"
 
@@ -240,7 +240,7 @@ jobs:
 
       - name: Resolve monotonic build number
         run: |
-          BUILD_NUMBER=$((GITHUB_RUN_NUMBER - 433))
+          BUILD_NUMBER=$((GITHUB_RUN_NUMBER - 435))
           if [ "$BUILD_NUMBER" -lt 6 ]; then BUILD_NUMBER=6; fi
           echo "SHOOTING_VERSION_BUILD=$BUILD_NUMBER" >> "$GITHUB_ENV"
 
