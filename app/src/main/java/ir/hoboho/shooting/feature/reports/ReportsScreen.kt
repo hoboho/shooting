@@ -52,6 +52,7 @@ import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.model.CableLengthRow
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.report.ExpensePdfScope
 import ir.hoboho.shooting.ui.components.ChoiceChips
 import ir.hoboho.shooting.ui.components.DateRangeFields
 import ir.hoboho.shooting.ui.components.EmptyState
