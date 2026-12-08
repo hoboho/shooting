@@ -433,13 +433,16 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                             val submissionCases = state.submissionCases.sortedByDescending { it.id }
                             val selectedCase = submissionCases.firstOrNull { it.id == selectedSubmissionCaseId }
                                 ?: submissionCases.firstOrNull()
-                            ShootingDropdown(
-                                label = "شماره پرونده ارسال",
-                                options = submissionCases,
-                                selected = selectedCase,
-                                onSelected = { selectedSubmissionCaseId = it.id },
-                                labelOf = { "پرونده شماره ${NumberFormatter.formatInteger(it.id.toInt())} — ${it.expenseIds.size} فاکتور" },
-                            )
+                            if (submissionCases.isEmpty()) {
+                                EmptyState("هنوز پرونده ارسالی ثبت نشده است.")
+                            } else {
+                                ChoiceChips(
+                                    options = submissionCases,
+                                    selected = selectedCase,
+                                    onSelected = { selectedSubmissionCaseId = it.id },
+                                    labelOf = { "پرونده ${NumberFormatter.formatInteger(it.id.toInt())} · ${NumberFormatter.formatInteger(it.expenseIds.size)} فاکتور" },
+                                )
+                            }
                             ShootingButton(
                                 text = "خروجی اکسل پرونده",
                                 onClick = { selectedCase?.let { viewModel.exportExpensesExcel(it.id) } },
