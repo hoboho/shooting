@@ -151,7 +151,7 @@ class ShootingDatabaseTest {
     }
 
     @Test
-    fun backupRoundTripPreservesNormalizedFinancialRecordsAndSubmissionHistory() = runBlocking {
+    fun backupRestoreResetsExpensesForNewSubmissionWorkflow() = runBlocking {
         val repository = financials()
         repository.saveReceipt(PettyCashReceipt(0L, 20_000L, 5_000_000L, "پیش‌پرداخت"))
         val expenseId = repository.saveExpense(FinancialExpense(0L, 20_001L, 2_000_000L, "فاکتور"))
@@ -173,8 +173,8 @@ class ShootingDatabaseTest {
         val restored = backups().snapshot()
         assertThat(restored.financialExpenses).hasSize(1)
         assertThat(restored.pettyCashReceipts).hasSize(1)
-        assertThat(restored.submissionCases).hasSize(1)
-        assertThat(restored.submissionAttempts).hasSize(1)
-        assertThat(restored.financialExpenses.single().status).isEqualTo(ExpenseDecisionStatus.APPROVED)
+        assertThat(restored.submissionCases).isEmpty()
+        assertThat(restored.submissionAttempts).isEmpty()
+        assertThat(restored.financialExpenses.single().status).isEqualTo(ExpenseDecisionStatus.READY_TO_SUBMIT)
     }
 }
