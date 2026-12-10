@@ -14,12 +14,12 @@ import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,18 +85,32 @@ fun ExpenseApprovalPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
-                selected = mode == ExpenseApprovalMode.CHECKLIST,
-                onClick = { mode = ExpenseApprovalMode.CHECKLIST },
-                label = { Text("چک‌لیست", textAlign = TextAlign.Center) },
-                modifier = Modifier.weight(1f),
-            )
-            FilterChip(
-                selected = mode == ExpenseApprovalMode.SWIPE,
-                onClick = { mode = ExpenseApprovalMode.SWIPE },
-                label = { Text("مرور با سوایپ", textAlign = TextAlign.Center) },
-                modifier = Modifier.weight(1f),
-            )
+            if (mode == ExpenseApprovalMode.CHECKLIST) {
+                Button(
+                    onClick = { mode = ExpenseApprovalMode.CHECKLIST },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    contentPadding = ButtonDefaults.ContentPadding,
+                ) { Text("چک‌لیست", textAlign = TextAlign.Center, maxLines = 1) }
+            } else {
+                OutlinedButton(
+                    onClick = { mode = ExpenseApprovalMode.CHECKLIST },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    contentPadding = ButtonDefaults.ContentPadding,
+                ) { Text("چک‌لیست", textAlign = TextAlign.Center, maxLines = 1) }
+            }
+            if (mode == ExpenseApprovalMode.SWIPE) {
+                Button(
+                    onClick = { mode = ExpenseApprovalMode.SWIPE },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    contentPadding = ButtonDefaults.ContentPadding,
+                ) { Text("مرور با سوایپ", textAlign = TextAlign.Center, maxLines = 1) }
+            } else {
+                OutlinedButton(
+                    onClick = { mode = ExpenseApprovalMode.SWIPE },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    contentPadding = ButtonDefaults.ContentPadding,
+                ) { Text("مرور با سوایپ", textAlign = TextAlign.Center, maxLines = 1) }
+            }
         }
         Text(
             "در انتظار پاسخ: ${NumberFormatter.formatInteger(pending.size)} فاکتور",
@@ -121,7 +135,7 @@ fun ExpenseApprovalPanel(
                 ) {
                     OutlinedButton(
                         onClick = { selectedIds = pendingIds },
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
                         Text("انتخاب همه", textAlign = TextAlign.Center, maxLines = 1)
@@ -176,10 +190,10 @@ fun ExpenseApprovalPanel(
                             onClick = {
                                 viewModel.decideExpenses(selectedIds.toList(), SubmissionDecision.APPROVED)
                             },
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
-                            Text("تأیید انتخاب‌شده‌ها", textAlign = TextAlign.Center, maxLines = 2)
+                            Text("تأیید انتخاب‌ها", textAlign = TextAlign.Center, maxLines = 1)
                         }
                         OutlinedButton(
                             enabled = !state.saving,
@@ -190,10 +204,9 @@ fun ExpenseApprovalPanel(
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             Text(
-                                "رد انتخاب‌شده‌ها",
-                                color = MaterialTheme.colorScheme.error,
+                                "رد انتخاب‌ها",
                                 textAlign = TextAlign.Center,
-                                maxLines = 2,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -293,8 +306,8 @@ fun ExpenseApprovalPanel(
                         ) {
                             Text(
                                 "رد فاکتور",
-                                color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
+                                maxLines = 1,
                             )
                         }
                         Button(
@@ -309,7 +322,7 @@ fun ExpenseApprovalPanel(
                             modifier = Modifier.weight(1f).height(52.dp),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
-                            Text("تأیید کامل", textAlign = TextAlign.Center)
+                            Text("تأیید کامل", textAlign = TextAlign.Center, maxLines = 1)
                         }
                     }
                     OutlinedButton(
@@ -317,7 +330,7 @@ fun ExpenseApprovalPanel(
                         onClick = { onReview(current.caseId, current.expense) },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
-                        Text("تأیید با مبلغ دلخواه", textAlign = TextAlign.Center)
+                        Text("تأیید با مبلغ دلخواه", textAlign = TextAlign.Center, maxLines = 1)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -326,11 +339,11 @@ fun ExpenseApprovalPanel(
                         OutlinedButton(
                             onClick = { swipeIndex = if (swipeIndex == 0) pending.lastIndex else swipeIndex - 1 },
                             modifier = Modifier.weight(1f).height(44.dp),
-                        ) { Text("قبلی", textAlign = TextAlign.Center) }
+                        ) { Text("قبلی", textAlign = TextAlign.Center, maxLines = 1) }
                         OutlinedButton(
                             onClick = { swipeIndex = (swipeIndex + 1) % pending.size },
                             modifier = Modifier.weight(1f).height(44.dp),
-                        ) { Text("بعدی", textAlign = TextAlign.Center) }
+                        ) { Text("بعدی", textAlign = TextAlign.Center, maxLines = 1) }
                     }
                     FilledTonalButton(
                         enabled = !state.saving,
@@ -342,7 +355,7 @@ fun ExpenseApprovalPanel(
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                     ) {
-                        Text("تأیید همه فاکتورهای باقی‌مانده", textAlign = TextAlign.Center)
+                        Text("تأیید همه فاکتورهای باقی‌مانده", textAlign = TextAlign.Center, maxLines = 1)
                     }
                 }
             }
