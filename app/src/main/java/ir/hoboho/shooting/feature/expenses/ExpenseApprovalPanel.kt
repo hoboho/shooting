@@ -462,7 +462,7 @@ private fun ApprovalChecklistRow(
             }
             OutlinedButton(
                 onClick = onReview,
-                modifier = Modifier.height(44.dp),
+                modifier = Modifier.height(48.dp),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
             ) {
                 Text("بررسی", maxLines = 1)
