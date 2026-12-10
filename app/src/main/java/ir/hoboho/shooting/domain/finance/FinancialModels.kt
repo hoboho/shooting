@@ -47,6 +47,14 @@ data class ExpenseSubmissionCase(
 
 enum class SubmissionDecision { APPROVED, REJECTED }
 
+/** One item in an atomic batch of company decisions. */
+data class ExpenseDecisionRequest(
+    val caseId: Long,
+    val expenseId: Long,
+    val decision: SubmissionDecision,
+    val approvedAmountToman: Long? = null,
+)
+
 data class ExpenseSubmissionAttempt(
     val id: Long,
     val caseId: Long,
