@@ -107,34 +107,40 @@ fun JalaliDatePickerDialog(
                 // always on the left (left-pointing chevron), and previous-month
                 // is always on the right (right-pointing chevron), independent
                 // of inherited RTL mirroring behavior.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = {
-                            if (month == 12) { month = 1; year += 1 } else month += 1
-                        }) {
-                            MonthDirectionArrow(
-                                pointsRight = false,
-                                contentDescription = stringResource(R.string.calendar_month_next),
-                            )
-                        }
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Text(
-                                text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                        IconButton(onClick = {
+                // Physical placement and chevron direction are explicit to avoid RTL auto-mirroring.
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                ) {
+                    // Previous month: right side, arrow points left.
+                    IconButton(
+                        onClick = {
                             if (month == 1) { month = 12; year -= 1 } else month -= 1
-                        }) {
-                            MonthDirectionArrow(
-                                pointsRight = true,
-                                contentDescription = stringResource(R.string.calendar_month_previous),
-                            )
-                        }
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    ) {
+                        MonthDirectionArrow(
+                            pointsRight = false,
+                            contentDescription = stringResource(R.string.calendar_month_previous),
+                        )
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Text(
+                            text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+                    // Next month: left side, arrow points right.
+                    IconButton(
+                        onClick = {
+                            if (month == 12) { month = 1; year += 1 } else month += 1
+                        },
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    ) {
+                        MonthDirectionArrow(
+                            pointsRight = true,
+                            contentDescription = stringResource(R.string.calendar_month_next),
+                        )
                     }
                 }
                 Spacer(Modifier.height(4.dp))
