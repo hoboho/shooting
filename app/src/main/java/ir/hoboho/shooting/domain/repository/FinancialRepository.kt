@@ -32,5 +32,8 @@ interface FinancialRepository {
         approvedAmountToman: Long? = null,
     )
 
+    /** Applies all selected decisions in one database transaction. */
+    suspend fun decideExpenses(decisions: List<ir.hoboho.shooting.domain.finance.ExpenseDecisionRequest>)
+
     suspend fun getSubmissionHistory(expenseId: Long): List<ExpenseSubmissionAttempt>
 }
