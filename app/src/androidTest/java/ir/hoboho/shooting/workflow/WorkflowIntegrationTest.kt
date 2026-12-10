@@ -344,6 +344,7 @@ class WorkflowIntegrationTest {
         assertThat(finalExpenses[thirdId]!!.status.name).isEqualTo("APPROVED")
         assertThat(repository.observeSubmissionCases().first().map { it.status.name })
             .containsExactly("CLOSED", "CLOSED")
+        Unit
     }
 
     @Test
