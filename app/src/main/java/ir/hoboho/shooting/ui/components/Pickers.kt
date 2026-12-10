@@ -1,5 +1,6 @@
 package ir.hoboho.shooting.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,20 +12,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -40,6 +40,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
@@ -98,36 +104,47 @@ fun JalaliDatePickerDialog(
         title = { Text(stringResource(R.string.date_picker_title)) },
         text = {
             Column {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                // Fix physical placement explicitly: the next-month control is
+                // always on the left (left-pointing chevron), and previous-month
+                // is always on the right (right-pointing chevron), independent
+                // of inherited RTL mirroring behavior.
+                // LTR parent makes Start/End physical left/right; the month label is RTL.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
-                        // In RTL, the first item is physically on the right:
-                        // previous month therefore uses a right-pointing arrow.
-                        IconButton(onClick = {
+                    // Previous month: right side, arrow points right.
+                    IconButton(
+                        onClick = {
                             if (month == 1) { month = 12; year -= 1 } else month -= 1
-                        }) {
-                            Icon(
-                                Icons.Filled.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.calendar_month_previous),
-                            )
-                        }
+                        },
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    ) {
+                        MonthDirectionArrow(
+                            pointsRight = true,
+                            contentDescription = stringResource(R.string.calendar_month_previous),
+                        )
+                    }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                         Text(
                             text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
                             style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.align(Alignment.Center),
                         )
-                        // Next month is physically on the left in the RTL header.
-                        IconButton(onClick = {
-                            if (month == 12) { month = 1; year += 1 } else month += 1
-                        }) {
-                            Icon(
-                                Icons.Filled.KeyboardArrowLeft,
-                                contentDescription = stringResource(R.string.calendar_month_next),
-                            )
-                        }
                     }
+                    // Next month: left side, arrow points left.
+                    IconButton(
+                        onClick = {
+                            if (month == 12) { month = 1; year += 1 } else month += 1
+                        },
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    ) {
+                        MonthDirectionArrow(
+                            pointsRight = false,
+                            contentDescription = stringResource(R.string.calendar_month_next),
+                        )
+                    }
+                }
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -188,6 +205,46 @@ fun JalaliDatePickerDialog(
             }
         },
     )
+}
+
+
+/**
+ * Draws a physical left/right chevron. Using Canvas avoids automatic RTL
+ * mirroring of vector assets, so the calendar arrows keep their intended shape.
+ */
+@Composable
+private fun MonthDirectionArrow(
+    pointsRight: Boolean,
+    contentDescription: String,
+) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier.size(24.dp).semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+            val path = Path().apply {
+                if (pointsRight) {
+                    moveTo(size.width * 0.38f, size.height * 0.18f)
+                    lineTo(size.width * 0.66f, size.height * 0.5f)
+                    lineTo(size.width * 0.38f, size.height * 0.82f)
+                } else {
+                    moveTo(size.width * 0.62f, size.height * 0.18f)
+                    lineTo(size.width * 0.34f, size.height * 0.5f)
+                    lineTo(size.width * 0.62f, size.height * 0.82f)
+                }
+            }
+            drawPath(
+                path = path,
+                color = color,
+                style = Stroke(
+                    width = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
+        }
+    }
 }
 
 /** Single-select dropdown with the same field styling as the rest of the app. */
