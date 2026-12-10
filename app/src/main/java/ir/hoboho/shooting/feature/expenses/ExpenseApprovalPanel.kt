@@ -28,6 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
+import ir.hoboho.shooting.core.format.PersianDigits
 import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.finance.FinancialExpense
 import ir.hoboho.shooting.domain.finance.SubmissionCaseStatus
@@ -132,7 +133,7 @@ fun ExpenseApprovalPanel(
                         val casePending = pending.filter { it.caseId == submission.id }
                         if (casePending.isNotEmpty()) {
                             Text(
-                                "پرونده شماره ${NumberFormatter.formatInteger(submission.id)}",
+                                "پرونده شماره ${PersianDigits.toPersian(submission.id.toString())}",
                                 style = MaterialTheme.typography.titleSmall,
                                 modifier = Modifier.padding(top = 8.dp, bottom = 3.dp),
                             )
@@ -244,7 +245,7 @@ fun ExpenseApprovalPanel(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                "پرونده شماره ${NumberFormatter.formatInteger(current.caseId)}",
+                                "پرونده شماره ${PersianDigits.toPersian(current.caseId.toString())}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
