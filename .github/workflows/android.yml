@@ -369,7 +369,7 @@ jobs:
           APK="Shooting-release.apk"
           cp "$(find release-apk -name '*.apk' -type f | head -n 1)" "$APK"
           NOTES="$(cat <<'RELEASE_NOTES'
-          ## تغییرات نسخه 2.3.5
+          ## تغییرات نسخه 2.4.1
 
           - یکپارچه‌سازی مدیریت مالی و نمایش روشن ماندهٔ طلب از شرکت
           - ثبت و پیگیری مستقل هزینه‌ها و دریافتی‌های واقعی شرکت
