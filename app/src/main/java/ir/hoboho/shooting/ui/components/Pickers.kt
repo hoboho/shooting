@@ -33,12 +33,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -95,26 +98,35 @@ fun JalaliDatePickerDialog(
         title = { Text(stringResource(R.string.date_picker_title)) },
         text = {
             Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = {
-                        if (month == 1) { month = 12; year -= 1 } else month -= 1
-                    }) {
-                        Icon(Icons.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.calendar_month_previous))
-                    }
-                    Text(
-                        text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    IconButton(onClick = {
-                        if (month == 12) { month = 1; year += 1 } else month += 1
-                    }) {
-                        Icon(Icons.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.calendar_month_next))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // In RTL, the first item is physically on the right:
+                        // previous month therefore uses a right-pointing arrow.
+                        IconButton(onClick = {
+                            if (month == 1) { month = 12; year -= 1 } else month -= 1
+                        }) {
+                            Icon(
+                                Icons.Filled.KeyboardArrowRight,
+                                contentDescription = stringResource(R.string.calendar_month_previous),
+                            )
+                        }
+                        Text(
+                            text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        // Next month is physically on the left in the RTL header.
+                        IconButton(onClick = {
+                            if (month == 12) { month = 1; year += 1 } else month += 1
+                        }) {
+                            Icon(
+                                Icons.Filled.KeyboardArrowLeft,
+                                contentDescription = stringResource(R.string.calendar_month_next),
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
