@@ -99,7 +99,7 @@ fun ExpenseApprovalPanel(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    modifier = Modifier.weight(1f).height(44.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                 )
                 FilterChip(
                     selected = mode == ExpenseApprovalMode.SWIPE,
@@ -112,7 +112,7 @@ fun ExpenseApprovalPanel(
                             maxLines = 1,
                         )
                     },
-                    modifier = Modifier.weight(1f).height(44.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                 )
             }
 
@@ -196,14 +196,14 @@ private fun ChecklistApprovalContent(
     ) {
         OutlinedButton(
             onClick = { onSelectionChanged(pendingIds) },
-            modifier = Modifier.weight(1f).height(44.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
             contentPadding = ButtonDefaults.ContentPadding,
         ) {
             Text("انتخاب همه", textAlign = TextAlign.Center, maxLines = 1)
         }
         OutlinedButton(
             onClick = { onSelectionChanged(emptySet()) },
-            modifier = Modifier.weight(1f).height(44.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
             contentPadding = ButtonDefaults.ContentPadding,
         ) {
             Text("پاک‌کردن انتخاب", textAlign = TextAlign.Center, maxLines = 1)
@@ -395,14 +395,14 @@ private fun SwipeApprovalContent(
         OutlinedButton(
             enabled = index > 0 && !state.saving,
             onClick = { onIndexChanged(index - 1) },
-            modifier = Modifier.weight(1f).height(44.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
         ) {
             Text("قبلی", textAlign = TextAlign.Center)
         }
         OutlinedButton(
             enabled = index < pending.lastIndex && !state.saving,
             onClick = { onIndexChanged(index + 1) },
-            modifier = Modifier.weight(1f).height(44.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
         ) {
             Text("بعدی", textAlign = TextAlign.Center)
         }
