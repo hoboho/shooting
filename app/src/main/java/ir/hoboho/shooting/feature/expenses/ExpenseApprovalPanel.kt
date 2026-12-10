@@ -30,10 +30,10 @@ import androidx.compose.ui.unit.dp
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
 import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
-import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
 import ir.hoboho.shooting.domain.finance.FinancialExpense
 import ir.hoboho.shooting.domain.finance.SubmissionCaseStatus
 import ir.hoboho.shooting.domain.finance.SubmissionDecision
+import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.ui.components.SectionCard
 
 private enum class ExpenseApprovalMode { CHECKLIST, SWIPE }
@@ -140,7 +140,7 @@ fun ExpenseApprovalPanel(
                             casePending.forEach { item ->
                                 ApprovalChecklistRow(
                                     item = item,
-                                    currencyLabel = state.currencyUnit.label,
+                                    currencyUnit = state.currencyUnit,
                                     checked = item.expense.id in selectedIds,
                                     onCheckedChange = { checked ->
                                         selectedIds = if (checked) selectedIds + item.expense.id
@@ -321,7 +321,7 @@ fun ExpenseApprovalPanel(
 @Composable
 private fun ApprovalChecklistRow(
     item: PendingExpenseApproval,
-    currencyLabel: String,
+    currencyUnit: CurrencyUnit,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     onReview: () -> Unit,
@@ -353,7 +353,7 @@ private fun ApprovalChecklistRow(
                 maxLines = 1,
             )
             Text(
-                NumberFormatter.formatMoney(item.expense.amountToman, ir.hoboho.shooting.domain.model.CurrencyUnit.values().firstOrNull { it.label == currencyLabel } ?: ir.hoboho.shooting.domain.model.CurrencyUnit.TOMAN),
+                NumberFormatter.formatMoney(item.expense.amountToman, currencyUnit),
                 style = MaterialTheme.typography.labelMedium,
             )
         }
