@@ -404,6 +404,12 @@ private fun ApprovalChecklistRow(
                 style = MaterialTheme.typography.labelMedium,
             )
         }
-        OutlinedButton(onClick = onReview, modifier = Modifier.height(40.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) { Text("جزئیات", maxLines = 1) }
+        OutlinedButton(
+            onClick = onReview,
+            modifier = Modifier.height(48.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+        ) {
+            Text("جزئیات", maxLines = 1)
+        }
     }
 }
