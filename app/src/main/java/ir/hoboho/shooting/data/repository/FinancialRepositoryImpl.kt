@@ -180,6 +180,31 @@ class FinancialRepositoryImpl @Inject constructor(
         decision: SubmissionDecision,
         approvedAmountToman: Long?,
     ) = db.withTransaction {
+        decideExpenseInTransaction(caseId, expenseId, decision, approvedAmountToman)
+    }
+
+    override suspend fun decideExpenses(
+        decisions: List<ir.hoboho.shooting.domain.finance.ExpenseDecisionRequest>,
+    ) = db.withTransaction {
+        require(decisions.isNotEmpty()) { "At least one expense decision is required" }
+        val keys = decisions.map { it.caseId to it.expenseId }
+        require(keys.distinct().size == keys.size) { "An expense can only be decided once per batch" }
+        decisions.forEach { request ->
+            decideExpenseInTransaction(
+                request.caseId,
+                request.expenseId,
+                request.decision,
+                request.approvedAmountToman,
+            )
+        }
+    }
+
+    private suspend fun decideExpenseInTransaction(
+        caseId: Long,
+        expenseId: Long,
+        decision: SubmissionDecision,
+        approvedAmountToman: Long?,
+    ) {
         val case = submissionDao.getCase(caseId) ?: throw NotFoundException("submission case $caseId")
         require(case.status == SubmissionCaseStatus.OPEN.name) { "Submission case is already closed" }
         require(submissionDao.getItems(caseId).any { it.expenseId == expenseId }) {
