@@ -112,7 +112,7 @@ fun JalaliDatePickerDialog(
                     androidx.compose.foundation.layout.Box(
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
-                    // Previous month: right side, arrow points left.
+                    // Previous month: right side, arrow points right.
                     IconButton(
                         onClick = {
                             if (month == 1) { month = 12; year -= 1 } else month -= 1
@@ -120,7 +120,7 @@ fun JalaliDatePickerDialog(
                         modifier = Modifier.align(Alignment.CenterEnd),
                     ) {
                         MonthDirectionArrow(
-                            pointsRight = false,
+                            pointsRight = true,
                             contentDescription = stringResource(R.string.calendar_month_previous),
                         )
                     }
@@ -131,7 +131,7 @@ fun JalaliDatePickerDialog(
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
-                    // Next month: left side, arrow points right.
+                    // Next month: left side, arrow points left.
                     IconButton(
                         onClick = {
                             if (month == 12) { month = 1; year += 1 } else month += 1
@@ -139,7 +139,7 @@ fun JalaliDatePickerDialog(
                         modifier = Modifier.align(Alignment.CenterStart),
                     ) {
                         MonthDirectionArrow(
-                            pointsRight = true,
+                            pointsRight = false,
                             contentDescription = stringResource(R.string.calendar_month_next),
                         )
                     }
