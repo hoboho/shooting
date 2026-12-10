@@ -1,5 +1,6 @@
 package ir.hoboho.shooting.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,16 +16,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -40,6 +37,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
@@ -109,8 +110,8 @@ fun JalaliDatePickerDialog(
                         IconButton(onClick = {
                             if (month == 1) { month = 12; year -= 1 } else month -= 1
                         }) {
-                            Icon(
-                                Icons.Filled.KeyboardArrowRight,
+                            MonthDirectionArrow(
+                                pointsRight = true,
                                 contentDescription = stringResource(R.string.calendar_month_previous),
                             )
                         }
@@ -122,8 +123,8 @@ fun JalaliDatePickerDialog(
                         IconButton(onClick = {
                             if (month == 12) { month = 1; year += 1 } else month += 1
                         }) {
-                            Icon(
-                                Icons.Filled.KeyboardArrowLeft,
+                            MonthDirectionArrow(
+                                pointsRight = false,
                                 contentDescription = stringResource(R.string.calendar_month_next),
                             )
                         }
@@ -188,6 +189,46 @@ fun JalaliDatePickerDialog(
             }
         },
     )
+}
+
+
+/**
+ * Draws a physical left/right chevron. Using Canvas avoids automatic RTL
+ * mirroring of vector assets, so the calendar arrows keep their intended shape.
+ */
+@Composable
+private fun MonthDirectionArrow(
+    pointsRight: Boolean,
+    contentDescription: String,
+) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier.size(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+            val path = Path().apply {
+                if (pointsRight) {
+                    moveTo(size.width * 0.38f, size.height * 0.18f)
+                    lineTo(size.width * 0.66f, size.height * 0.5f)
+                    lineTo(size.width * 0.38f, size.height * 0.82f)
+                } else {
+                    moveTo(size.width * 0.62f, size.height * 0.18f)
+                    lineTo(size.width * 0.34f, size.height * 0.5f)
+                    lineTo(size.width * 0.62f, size.height * 0.82f)
+                }
+            }
+            drawPath(
+                path = path,
+                color = color,
+                style = Stroke(
+                    width = 2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
+        }
+    }
 }
 
 /** Single-select dropdown with the same field styling as the rest of the app. */
