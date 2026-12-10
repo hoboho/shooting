@@ -51,11 +51,11 @@ class PeriodAggregatorTest {
     }
 
     @Test
-    fun projectFiltering_appliesToWorkdaysAndLinkedExpenses() {
+    fun projectFiltering_appliesOnlyToWorkdaysAndFinanceRemainsGlobal() {
         val range = DateRange(20_000L, 20_100L)
         assertEquals(3, PeriodAggregator.filterWorkdays(workdays, range, 10L).size)
         assertEquals(1, PeriodAggregator.filterWorkdays(workdays, range, 20L).size)
-        assertEquals(1, PeriodAggregator.filterExpenses(expenses, range, 10L).size)
+        assertEquals(3, PeriodAggregator.filterExpenses(expenses, range, 10L).size)
     }
 
     @Test
@@ -102,21 +102,22 @@ class PeriodAggregatorTest {
         val report = PeriodAggregator.build(range, workdays = workdays, expenses = expenses, companyPayments = receipts)
         assertEquals(1_750_000L, report.totalExpensesToman)
         assertEquals(700_000L, report.receivedToman)
-        assertEquals(1_050_000L, report.outstandingToman)
+        assertEquals(-1_050_000L, report.outstandingToman)
         // Length is a separate Int field, money separate Long fields.
         assertEquals(2400, report.totalLengthMeters)
         assertEquals(3, report.expenseCount)
     }
 
     @Test
-    fun projectFilteredPeriod_doesNotSubtractGlobalCompanyReceipts() {
+    fun projectFilteredPeriod_includesGlobalFinancialPosition() {
         val receipts = listOf(CompanyPayment(amountToman = 900_000L, dateEpochDay = 20_050L))
         val report = PeriodAggregator.build(
             DateRange(20_000L, 20_100L), projectFilter = 10L,
             workdays = workdays, expenses = expenses, companyPayments = receipts,
         )
-        assertEquals(false, report.includesCompanyReceipts)
-        assertEquals(0L, report.receivedToman)
+        assertEquals(true, report.includesCompanyReceipts)
+        assertEquals(900_000L, report.receivedToman)
+        assertEquals(1_750_000L, report.totalExpensesToman)
     }
 
     @Test
@@ -127,7 +128,7 @@ class PeriodAggregatorTest {
         )
         assertEquals(700, report.totalLengthMeters)
         assertEquals(1, report.workdayCount)
-        assertEquals(500_000L, report.totalExpensesToman)
+        assertEquals(1_750_000L, report.totalExpensesToman)
         assertEquals("پروژه ب", report.projectFilterName)
     }
 }

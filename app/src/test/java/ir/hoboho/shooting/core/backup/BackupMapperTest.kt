@@ -2,13 +2,14 @@ package ir.hoboho.shooting.core.backup
 
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.CableType
-import ir.hoboho.shooting.domain.model.Expense
-import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -28,14 +29,16 @@ class BackupMapperTest {
             startMeter = 900, endMeter = 100, cableTypeId = 1L,
             startCode = "ODC-1", endCode = "FAT-2", lengthMeters = 800, createdAt = 10L, updatedAt = 20L)),
         cableTypes = listOf(CableType(1L, 24, "۲۴ کور", true, 2)),
-        categories = listOf(ExpenseCategory(1L, "سوخت خودرو", true, 0)),
-        expenses = listOf(Expense(
-            id = 1L, uuid = "e1", dateEpochDay = 20_759L, categoryId = 1L,
-            categoryName = "سوخت خودرو", amountToman = 1_000_000L, description = "بنزین",
-            receiptReference = "رسید ۱۲", projectId = 1L, projectName = "پروژه الف",
-            workdayId = 1L, createdAt = 10L, updatedAt = 20L, companyApproved = true,
-        )),
-        cashLedger = listOf(CashLedgerDto("l1", "expense:e1:l1", "EXPENSE", "e1", -1_000_000L, 20_759L, "", 10L)),
+        pettyCashReceipts = listOf(
+            PettyCashReceipt(1L, 20_750L, 2_000_000L, "تنخواه ماهانه", "r1", 10L, 20L),
+        ),
+        financialExpenses = listOf(
+            FinancialExpense(
+                1L, 20_759L, 1_000_000L, "بنزین", ExpenseDecisionStatus.APPROVED,
+                "e1", 10L, 20L, "INV-001",
+            ),
+        ),
+        cashLedger = emptyList(),
     )
 
     @Test
@@ -45,6 +48,8 @@ class BackupMapperTest {
         assertEquals("p1", payload.workdays.single().projectUuid)
         assertEquals("w1", payload.operations.single().workdayUuid)
         assertTrue(payload.settlements.isEmpty())
+        assertEquals(1, payload.pettyCashReceipts.size)
+        assertEquals(1, payload.financialExpenses.size)
         assertEquals(24, payload.operations.single().cableTypeCoreCount)
         assertEquals("DARK", payload.settings.themeMode)
         assertEquals("اپراتور آزمون", payload.settings.operatorName)
@@ -56,7 +61,12 @@ class BackupMapperTest {
         assertEquals(1L, restored.operations.single().workdayId)
         assertEquals(1L, restored.operations.single().cableTypeId)
         assertEquals(800, restored.operations.single().lengthMeters)
-        assertEquals(1_000_000L, restored.expenses.single().amountToman)
+        assertEquals(1_000_000L, restored.financialExpenses.single().amountToman)
+        assertEquals("INV-001", restored.financialExpenses.single().invoiceNumber)
+        assertEquals(ExpenseDecisionStatus.READY_TO_SUBMIT, restored.financialExpenses.single().status)
+        assertTrue(restored.submissionCases.isEmpty())
+        assertTrue(restored.submissionAttempts.isEmpty())
+        assertEquals(2_000_000L, restored.pettyCashReceipts.single().amountToman)
         assertEquals(ThemeMode.DARK, restored.settings.themeMode)
         assertEquals(1L, restored.settings.defaultProjectId)
         assertEquals(42L, restored.settings.lastBackupEpochMilli)
@@ -101,9 +111,9 @@ class BackupMapperTest {
         val good = BackupMapper.toPayload(sampleData(), "1.0.0", 1, 1L)
         assertTrue(BackupMapper.validate(good).isEmpty())
 
-        assertTrue(BackupMapper.validate(good.copy(cashLedger = emptyList())).any { it.contains("گردش نقدی") })
-        val wrongLedger = good.copy(cashLedger = good.cashLedger.map { it.copy(amountToman = -1L) })
-        assertTrue(BackupMapper.validate(wrongLedger).any { it.contains("گردش نقدی") })
+        assertTrue(BackupMapper.validate(good.copy(financialExpenses = good.financialExpenses.map {
+            it.copy(amountToman = 0L)
+        })).any { it.contains("مبلغ هزینه") })
 
         val orphan = good.copy(operations = good.operations.map { it.copy(workdayUuid = "missing") })
         assertTrue(BackupMapper.validate(orphan).any { it.contains("عملیات بدون گزارش") })
@@ -112,8 +122,9 @@ class BackupMapperTest {
             settlements = listOf(SettlementDto("s3", "e1", 900_000L, 20_762L, "واریز قدیمی", 13L)),
         )
         val restoredLegacy = BackupMapper.toData(legacyReceipt)
-        assertEquals(1, restoredLegacy.companyPayments.size)
-        assertEquals(900_000L, restoredLegacy.companyPayments.single().amountToman)
+        // Expense-return settlements are ignored; the original petty-cash receipt remains intact.
+        assertEquals(1, restoredLegacy.pettyCashReceipts.size)
+        assertEquals(2_000_000L, restoredLegacy.pettyCashReceipts.single().amountToman)
         val invalidLegacyReceipt = legacyReceipt.copy(
             settlements = listOf(SettlementDto("s4", "e1", 0L, 20_762L, "", 13L)),
         )
@@ -127,13 +138,16 @@ class BackupMapperTest {
 
     @Test
     fun importRejectsUnresolvableReferenceInsteadOfDroppingRows() {
-        val payload = BackupMapper.toPayload(sampleData(), "1.0.0", 1, 1L)
-            .let { p -> p.copy(expenses = p.expenses.map { it.copy(categoryName = "ناشناخته") }) }
+        val payload = BackupMapper.toPayload(sampleData(), "1.0.0", 1, 1L).copy(
+            submissionCases = listOf(
+                ExpenseSubmissionCaseDto("case1", 10L, null, "OPEN", listOf("missing-expense")),
+            ),
+        )
         try {
             BackupMapper.toData(payload)
             fail("expected BackupIntegrityException")
         } catch (expected: BackupIntegrityException) {
-            assertTrue(expected.message!!.contains("Unknown expense category"))
+            assertTrue(expected.message!!.contains("Unknown submission expense"))
         }
     }
 }

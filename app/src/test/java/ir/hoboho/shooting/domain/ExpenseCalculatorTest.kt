@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ExpenseCalculatorTest {
     @Test
-    fun overview_subtractsCompanyReceiptsFromApprovedExpenses() {
+    fun overviewSubtractsApprovedExpensesFromAggregateReceipts() {
         val expenses = listOf(
             Expense(dateEpochDay = 20_000L, categoryId = 1L, amountToman = 1_000_000L, companyApproved = true),
             Expense(dateEpochDay = 20_001L, categoryId = 1L, amountToman = 500_000L, companyApproved = true),
@@ -20,7 +20,7 @@ class ExpenseCalculatorTest {
         val overview = ExpenseCalculator.overview(expenses, receipts)
         assertEquals(1_500_000L, overview.totalExpensesToman)
         assertEquals(700_000L, overview.totalReceivedToman)
-        assertEquals(800_000L, overview.outstandingToman)
+        assertEquals(-800_000L, overview.outstandingToman)
     }
 
     @Test
@@ -28,6 +28,6 @@ class ExpenseCalculatorTest {
         val expenses = listOf(Expense(dateEpochDay = 20_000L, categoryId = 1L, amountToman = 500L))
         val receipts = listOf(CompanyPayment(amountToman = 800L, dateEpochDay = 20_001L))
         val overview = ExpenseCalculator.overview(expenses, receipts)
-        assertEquals(-300L, overview.outstandingToman)
+        assertEquals(300L, overview.outstandingToman)
     }
 }

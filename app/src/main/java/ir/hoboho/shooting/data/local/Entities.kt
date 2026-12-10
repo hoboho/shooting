@@ -104,72 +104,6 @@ data class OperationEntity(
     val updatedAt: Long = 0L,
 )
 
-@Entity(tableName = "expense_categories", indices = [Index(value = ["name"], unique = true)])
-data class ExpenseCategoryEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val name: String,
-    val active: Boolean = true,
-    val sortOrder: Int = 0,
-)
-
-@Entity(
-    tableName = "expenses",
-    foreignKeys = [
-        ForeignKey(
-            entity = ExpenseCategoryEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["categoryId"],
-            onDelete = ForeignKey.RESTRICT,
-        ),
-        ForeignKey(
-            entity = ProjectEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["projectId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
-        ForeignKey(
-            entity = WorkdayEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["workdayId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
-    ],
-    indices = [
-        Index(value = ["uuid"], unique = true),
-        Index(value = ["dateEpochDay"]),
-        Index(value = ["categoryId"]),
-        Index(value = ["projectId"]),
-        Index(value = ["workdayId"]),
-    ],
-)
-data class ExpenseEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String = "",
-    val dateEpochDay: Long,
-    val categoryId: Long,
-    /** Integer Toman. Never a floating-point value. */
-    val amountToman: Long,
-    val description: String = "",
-    val receiptReference: String = "",
-    val projectId: Long? = null,
-    val workdayId: Long? = null,
-    val createdAt: Long = 0L,
-    val updatedAt: Long = 0L,
-    @ColumnInfo(defaultValue = "0")
-    val companyApproved: Boolean = true,
-)
-
-@Entity(tableName = "company_payments", indices = [Index(value = ["uuid"], unique = true), Index(value = ["dateEpochDay"])])
-data class CompanyPaymentEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
-    val uuid: String = "",
-    val amountToman: Long,
-    val dateEpochDay: Long,
-    val receiptReference: String = "",
-    val note: String = "",
-    val createdAt: Long = 0L,
-)
-
 @Entity(tableName = "app_settings")
 data class AppSettingEntity(
     @PrimaryKey val key: String,
@@ -177,17 +111,112 @@ data class AppSettingEntity(
 )
 
 
-/** Immutable cash movement. Positive values increase project cash; negative values decrease it. */
-@Entity(tableName = "cash_ledger", indices = [Index(value = ["idempotencyKey"], unique = true), Index(value = ["originType", "originId"]), Index(value = ["dateEpochDay"])])
-data class CashLedgerEntryEntity(
+/**
+ * New finance schema. These tables deliberately have no relationship between
+ * an expense and a petty-cash receipt; the cashbox is an aggregate account.
+ */
+@Entity(
+    tableName = "petty_cash_receipts",
+    indices = [Index(value = ["uuid"], unique = true), Index(value = ["dateEpochDay"])],
+)
+data class PettyCashReceiptEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val uuid: String,
-    val idempotencyKey: String,
-    val originType: String,
-    val originId: Long,
-    val amountToman: Long,
     val dateEpochDay: Long,
-    val description: String = "",
+    val amountToman: Long,
+    val description: String,
     val createdAt: Long,
-    val reversalOfEntryId: Long? = null,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "financial_expenses",
+    indices = [
+        Index(value = ["uuid"], unique = true),
+        Index(value = ["dateEpochDay"]),
+        Index(value = ["status"]),
+    ],
+)
+class FinancialExpenseEntity {
+    @PrimaryKey(autoGenerate = true) var id: Long = 0L
+    var uuid: String = ""
+    var dateEpochDay: Long = 0L
+    var amountToman: Long = 0L
+    var description: String = ""
+    /** READY_TO_SUBMIT, SUBMITTED, APPROVED or REJECTED. */
+    var status: String = "READY_TO_SUBMIT"
+    var createdAt: Long = 0L
+    var updatedAt: Long = 0L
+    @ColumnInfo(defaultValue = "''") var invoiceNumber: String = ""
+}
+
+@Entity(
+    tableName = "expense_submission_cases",
+    indices = [Index(value = ["uuid"], unique = true), Index(value = ["status"])],
+)
+data class ExpenseSubmissionCaseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val uuid: String,
+    val createdAt: Long,
+    val closedAt: Long? = null,
+    /** OPEN or CLOSED. */
+    val status: String,
+)
+
+@Entity(
+    tableName = "expense_submission_items",
+    foreignKeys = [
+        ForeignKey(
+            entity = ExpenseSubmissionCaseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["caseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = FinancialExpenseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["expenseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["caseId"]), Index(value = ["expenseId"])],
+)
+data class ExpenseSubmissionItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val caseId: Long,
+    val expenseId: Long,
+    val createdAt: Long,
+)
+
+@Entity(
+    tableName = "expense_submission_attempts",
+    foreignKeys = [
+        ForeignKey(
+            entity = ExpenseSubmissionCaseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["caseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = FinancialExpenseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["expenseId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["uuid"], unique = true),
+        Index(value = ["caseId"]),
+        Index(value = ["expenseId"]),
+    ],
+)
+data class ExpenseSubmissionAttemptEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val uuid: String,
+    val caseId: Long,
+    val expenseId: Long,
+    val submittedAt: Long,
+    val decidedAt: Long? = null,
+    /** APPROVED or REJECTED; null while awaiting decision. */
+    val decision: String? = null,
 )

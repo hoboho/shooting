@@ -23,20 +23,6 @@ data class WorkdayDetailRow(
     val operations: List<OperationEntity>,
 )
 
-/** Expense joined with its category and project names. */
-data class ExpenseRow(
-    @Embedded val expense: ExpenseEntity,
-    val categoryName: String,
-    val projectName: String?,
-)
-
-private const val EXPENSE_SELECT = """
-    SELECT e.*, c.name AS categoryName, p.name AS projectName
-    FROM expenses e
-    INNER JOIN expense_categories c ON e.categoryId = c.id
-    LEFT JOIN projects p ON e.projectId = p.id
-"""
-
 @Dao
 interface ProjectDao {
     @Query("SELECT * FROM projects ORDER BY active DESC, name COLLATE NOCASE ASC")
@@ -218,102 +204,6 @@ interface CableTypeDao {
 }
 
 @Dao
-interface ExpenseCategoryDao {
-    @Query("SELECT * FROM expense_categories ORDER BY sortOrder ASC, id ASC")
-    fun observeAll(): Flow<List<ExpenseCategoryEntity>>
-
-    @Query("SELECT * FROM expense_categories WHERE active = 1 ORDER BY sortOrder ASC, id ASC")
-    fun observeActive(): Flow<List<ExpenseCategoryEntity>>
-
-    @Query("SELECT * FROM expense_categories")
-    suspend fun getAll(): List<ExpenseCategoryEntity>
-
-    @Query("SELECT * FROM expense_categories WHERE name = :name LIMIT 1")
-    suspend fun getByName(name: String): ExpenseCategoryEntity?
-
-    @Query("SELECT COUNT(*) FROM expenses WHERE categoryId = :id")
-    suspend fun usageCount(id: Long): Int
-
-    @Upsert
-    suspend fun upsert(category: ExpenseCategoryEntity): Long
-
-    @Insert
-    suspend fun insertAll(categories: List<ExpenseCategoryEntity>)
-
-    @Query("UPDATE expense_categories SET active = :active WHERE id = :id")
-    suspend fun setActive(id: Long, active: Boolean)
-
-    @Query("DELETE FROM expense_categories")
-    suspend fun deleteAll()
-}
-
-@Dao
-interface ExpenseDao {
-    @Query("$EXPENSE_SELECT ORDER BY e.dateEpochDay DESC, e.id DESC")
-    fun observeAll(): Flow<List<ExpenseRow>>
-
-    @Query("$EXPENSE_SELECT WHERE e.dateEpochDay BETWEEN :start AND :end ORDER BY e.dateEpochDay DESC, e.id DESC")
-    fun observeInRange(start: Long, end: Long): Flow<List<ExpenseRow>>
-
-    @Query("$EXPENSE_SELECT WHERE e.id = :id LIMIT 1")
-    fun observeById(id: Long): Flow<ExpenseRow?>
-
-    @Query("$EXPENSE_SELECT WHERE e.id = :id LIMIT 1")
-    suspend fun getById(id: Long): ExpenseRow?
-
-    @Query("SELECT * FROM expenses")
-    suspend fun getAll(): List<ExpenseEntity>
-
-    @Query("SELECT * FROM expenses WHERE uuid = :uuid LIMIT 1")
-    suspend fun getByUuid(uuid: String): ExpenseEntity?
-
-    @Query("$EXPENSE_SELECT WHERE e.companyApproved = 1 ORDER BY e.dateEpochDay ASC, e.id ASC")
-    suspend fun getApprovedOldest(): List<ExpenseRow>
-
-    @Upsert
-    suspend fun upsert(expense: ExpenseEntity): Long
-
-    @Insert
-    suspend fun insertAll(expenses: List<ExpenseEntity>): List<Long>
-
-    @Query("DELETE FROM expenses WHERE id = :id")
-    suspend fun deleteById(id: Long)
-
-    @Query("DELETE FROM expenses")
-    suspend fun deleteAll()
-}
-
-@Dao
-interface CompanyPaymentDao {
-    @Query("SELECT * FROM company_payments ORDER BY dateEpochDay DESC, id DESC")
-    fun observeAll(): Flow<List<CompanyPaymentEntity>>
-
-    @Query("SELECT * FROM company_payments ORDER BY dateEpochDay ASC, id ASC")
-    suspend fun getAll(): List<CompanyPaymentEntity>
-
-    @Query("SELECT * FROM company_payments WHERE uuid = :uuid LIMIT 1")
-    suspend fun getByUuid(uuid: String): CompanyPaymentEntity?
-
-    @Query("SELECT * FROM company_payments WHERE id = :id LIMIT 1")
-    suspend fun getById(id: Long): CompanyPaymentEntity?
-
-    @Query("UPDATE company_payments SET amountToman = :amount, dateEpochDay = :date, receiptReference = :receipt WHERE id = :id")
-    suspend fun updateDetails(id: Long, amount: Long, date: Long, receipt: String)
-
-    @Query("DELETE FROM company_payments WHERE id = :id")
-    suspend fun deleteById(id: Long)
-
-    @Upsert
-    suspend fun upsert(payment: CompanyPaymentEntity): Long
-
-    @Insert
-    suspend fun insertAll(payments: List<CompanyPaymentEntity>): List<Long>
-
-    @Query("DELETE FROM company_payments")
-    suspend fun deleteAll()
-}
-
-@Dao
 interface AppSettingDao {
     @Query("SELECT * FROM app_settings WHERE `key` = :key LIMIT 1")
     fun observe(key: String): Flow<AppSettingEntity?>
@@ -335,37 +225,3 @@ interface AppSettingDao {
 }
 
 
-@Dao
-interface CashLedgerDao {
-    @Query("SELECT * FROM cash_ledger ORDER BY id ASC")
-    suspend fun getAll(): List<CashLedgerEntryEntity>
-    @Query("SELECT COALESCE(MIN(originId), 0) FROM cash_ledger WHERE originId < 0")
-    suspend fun minimumSyntheticOriginId(): Long
-
-    @Query("SELECT * FROM cash_ledger ORDER BY dateEpochDay DESC, id DESC")
-    fun observeAll(): Flow<List<CashLedgerEntryEntity>>
-
-    @Query("SELECT COALESCE(SUM(amountToman), 0) FROM cash_ledger")
-    fun observeBalance(): Flow<Long>
-    @Query("SELECT * FROM cash_ledger WHERE idempotencyKey = :key LIMIT 1")
-    suspend fun getByIdempotencyKey(key: String): CashLedgerEntryEntity?
-    @Query("SELECT * FROM cash_ledger WHERE originType = 'EXPENSE' AND originId = :expenseId ORDER BY id DESC LIMIT 1")
-    suspend fun latestExpenseDebit(expenseId: Long): CashLedgerEntryEntity?
-
-    @Query("SELECT * FROM cash_ledger WHERE originType = 'RECEIPT' AND originId = :paymentId LIMIT 1")
-    suspend fun getReceipt(paymentId: Long): CashLedgerEntryEntity?
-    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE)
-    suspend fun insert(entry: CashLedgerEntryEntity): Long
-    @Query("UPDATE cash_ledger SET amountToman = :amount, dateEpochDay = :date, description = :description WHERE originType = 'RECEIPT' AND originId = :originId")
-    suspend fun updateReceipt(originId: Long, amount: Long, date: Long, description: String)
-
-    @Query("DELETE FROM cash_ledger WHERE originType = 'RECEIPT' AND originId = :originId")
-    suspend fun deleteReceipt(originId: Long)
-
-    @Query("DELETE FROM cash_ledger")
-    suspend fun deleteAll()
-    @Query("""INSERT OR IGNORE INTO cash_ledger (uuid, idempotencyKey, originType, originId, amountToman, dateEpochDay, description, createdAt, reversalOfEntryId) SELECT lower(hex(randomblob(16))), 'receipt:' || uuid, 'RECEIPT', id, amountToman, dateEpochDay, note, createdAt, NULL FROM company_payments""")
-    suspend fun seedReceipts()
-    @Query("""INSERT OR IGNORE INTO cash_ledger (uuid, idempotencyKey, originType, originId, amountToman, dateEpochDay, description, createdAt, reversalOfEntryId) SELECT lower(hex(randomblob(16))), 'expense:' || uuid, 'EXPENSE', id, -amountToman, dateEpochDay, description, createdAt, NULL FROM expenses e WHERE companyApproved = 1 AND NOT EXISTS (SELECT 1 FROM cash_ledger l WHERE l.originType = 'EXPENSE' AND l.originId = e.id)""")
-    suspend fun seedApprovedExpenses()
-}

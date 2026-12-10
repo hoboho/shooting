@@ -19,10 +19,10 @@ object PeriodAggregator {
             workday.dateEpochDay in range && (projectId == null || workday.projectId == projectId)
         }
 
-    /** Project filter applies to expenses that carry a project association. */
+    /** Expenses are independent of projects, so the project filter never filters finance records. */
     fun filterExpenses(expenses: List<Expense>, range: DateRange, projectId: Long?): List<Expense> =
         expenses.filter { expense ->
-            expense.dateEpochDay in range && (projectId == null || expense.projectId == projectId)
+            expense.dateEpochDay in range
         }
 
     fun dailyBreakdown(workdays: List<Workday>): List<DailyLengthRow> =
@@ -79,8 +79,8 @@ object PeriodAggregator {
     ): PeriodReport {
         val filteredWorkdays = filterWorkdays(workdays, range, projectFilter)
         val filteredExpenses = filterExpenses(expenses, range, projectFilter)
-        val includesCompanyReceipts = projectFilter == null
-        val periodPayments = if (includesCompanyReceipts) companyPayments.filter { it.dateEpochDay in range } else emptyList()
+        val includesCompanyReceipts = true
+        val periodPayments = companyPayments.filter { it.dateEpochDay in range }
         val overview = ExpenseCalculator.overview(filteredExpenses, periodPayments)
         return PeriodReport(
             range = range,

@@ -104,7 +104,7 @@ fun DashboardScreen(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                 StatRow(
                     label = stringResource(R.string.dashboard_outstanding),
-                    value = NumberFormatter.formatMoney(state.outstandingToman, currencyUnit),
+                    value = NumberFormatter.formatMoney(state.cashboxBalanceToman, currencyUnit),
                 )
                 StatRow(
                     label = stringResource(R.string.dashboard_active_projects),

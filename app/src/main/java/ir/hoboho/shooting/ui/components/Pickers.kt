@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -32,12 +33,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -94,26 +98,35 @@ fun JalaliDatePickerDialog(
         title = { Text(stringResource(R.string.date_picker_title)) },
         text = {
             Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClick = {
-                        if (month == 1) { month = 12; year -= 1 } else month -= 1
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.calendar_month_previous))
-                    }
-                    Text(
-                        text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    IconButton(onClick = {
-                        if (month == 12) { month = 1; year += 1 } else month += 1
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.calendar_month_next))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // In RTL, the first item is physically on the right:
+                        // previous month therefore uses a right-pointing arrow.
+                        IconButton(onClick = {
+                            if (month == 1) { month = 12; year -= 1 } else month -= 1
+                        }) {
+                            Icon(
+                                Icons.Filled.KeyboardArrowRight,
+                                contentDescription = stringResource(R.string.calendar_month_previous),
+                            )
+                        }
+                        Text(
+                            text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        // Next month is physically on the left in the RTL header.
+                        IconButton(onClick = {
+                            if (month == 12) { month = 1; year += 1 } else month += 1
+                        }) {
+                            Icon(
+                                Icons.Filled.KeyboardArrowLeft,
+                                contentDescription = stringResource(R.string.calendar_month_next),
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -216,6 +229,87 @@ fun <T> ShootingDropdown(
                     text = { Text(labelOf(option)) },
                     onClick = { onSelected(option); expanded = false },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Editable searchable dropdown for long option lists. Filtering is performed
+ * against the visible label and normalizes Persian/Arabic digits so numeric
+ * identifiers can be searched in either digit form.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ShootingSearchableDropdown(
+    label: String,
+    options: List<T>,
+    selected: T?,
+    onSelected: (T) -> Unit,
+    labelOf: (T) -> String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    emptyLabel: String = "موردی پیدا نشد",
+    initialOptionLimit: Int = 50,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val normalizedQuery = PersianDigits.toLatin(query).trim().lowercase()
+    val filteredOptions = remember(options, query) {
+        if (normalizedQuery.isBlank()) options.take(initialOptionLimit.coerceAtLeast(1))
+        else options.filter { option ->
+            val visibleLabel = labelOf(option)
+            visibleLabel.lowercase().contains(query.trim().lowercase()) ||
+                PersianDigits.toLatin(visibleLabel).lowercase().contains(normalizedQuery)
+        }
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = {
+            if (enabled) {
+                expanded = it
+                if (it) query = ""
+            }
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        OutlinedTextField(
+            value = if (expanded) query else selected?.let(labelOf) ?: "",
+            onValueChange = {
+                query = it
+                expanded = true
+            },
+            label = { Text(label) },
+            enabled = enabled,
+            singleLine = true,
+            shape = MaterialTheme.shapes.medium,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false; query = "" },
+            modifier = Modifier.heightIn(max = 320.dp),
+        ) {
+            if (filteredOptions.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text(emptyLabel) },
+                    enabled = false,
+                    onClick = {},
+                )
+            } else {
+                filteredOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(labelOf(option)) },
+                        onClick = {
+                            onSelected(option)
+                            expanded = false
+                            query = ""
+                        },
+                    )
+                }
             }
         }
     }

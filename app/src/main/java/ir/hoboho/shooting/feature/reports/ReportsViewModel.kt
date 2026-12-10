@@ -1,5 +1,7 @@
 package ir.hoboho.shooting.feature.reports
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,8 +18,17 @@ import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.PeriodReport
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.FinancialPosition
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
+import ir.hoboho.shooting.domain.repository.FinancialRepository
+import ir.hoboho.shooting.core.report.TenkhahExcelExporter
+import java.io.File
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
 import ir.hoboho.shooting.domain.report.ReportSpecBuilder
+import ir.hoboho.shooting.domain.report.ExpensePdfScope
 import ir.hoboho.shooting.domain.report.ReportFileNames
 import ir.hoboho.shooting.domain.repository.ExpenseRepository
 import ir.hoboho.shooting.domain.repository.ProjectRepository
@@ -33,7 +44,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import javax.inject.Inject
 
 enum class ReportTab { DAILY, PERIOD, PROJECT, EXPENSES }
@@ -54,6 +64,11 @@ data class ReportsUiState(
     ),
     val expenseRows: List<ExpenseReportRow> = emptyList(),
     val companyPayments: List<CompanyPayment> = emptyList(),
+    val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
+    val financialExpenses: List<FinancialExpense> = emptyList(),
+    val allFinancialExpenses: List<FinancialExpense> = emptyList(),
+    val submissionCases: List<ExpenseSubmissionCase> = emptyList(),
+    val financialPosition: FinancialPosition = FinancialPosition(0L, 0L),
     val message: String? = null,
 )
 
@@ -61,6 +76,7 @@ data class ReportsUiState(
 class ReportsViewModel @Inject constructor(
     private val workdayRepository: WorkdayRepository,
     private val expenseRepository: ExpenseRepository,
+    private val financialRepository: FinancialRepository,
     private val projectRepository: ProjectRepository,
     private val referenceRepository: ReferenceRepository,
     private val settingsRepository: SettingsRepository,
@@ -68,6 +84,7 @@ class ReportsViewModel @Inject constructor(
     private val saver: PublicDownloadSaver,
     private val sharer: FileSharer,
     private val strings: StringProvider,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     val cashLedger = expenseRepository.observeCashLedger()
@@ -79,6 +96,8 @@ class ReportsViewModel @Inject constructor(
     private val selectedWorkdayId = MutableStateFlow<Long?>(null)
     private val _state = MutableStateFlow(ReportsUiState())
     private val _pdfReady = MutableStateFlow(false)
+    private val _excelFile = MutableStateFlow<File?>(null)
+    val excelFile: StateFlow<File?> = _excelFile.asStateFlow()
     val pdfReady: StateFlow<Boolean> = _pdfReady.asStateFlow()
     private var generatedPdf: File? = null
     val state: StateFlow<ReportsUiState> = _state.asStateFlow()
@@ -91,6 +110,12 @@ class ReportsViewModel @Inject constructor(
                 expenseRepository.observeExpenses(),
                 combine(
                     expenseRepository.observeCompanyPayments(),
+                    financialRepository.observeReceipts(),
+                    combine(
+                        financialRepository.observeExpenses(),
+                        financialRepository.observeSubmissionCases(),
+                    ) { financialExpenses, submissionCases -> financialExpenses to submissionCases },
+                    financialRepository.observePosition(),
                     combine(
                         tab,
                         range,
@@ -98,7 +123,15 @@ class ReportsViewModel @Inject constructor(
                         selectedWorkdayId,
                         referenceRepository.observeCableTypes(),
                     ) { t, r, p, s, cables -> ReportsInputs(t, r, p, s, cables) },
-                ) { companyPayments, inputs -> inputs.copy(companyPayments = companyPayments) },
+                ) { companyPayments, receipts, expenseData, position, inputs ->
+                    inputs.copy(
+                        companyPayments = companyPayments,
+                        pettyCashReceipts = receipts,
+                        financialExpenses = expenseData.first,
+                        submissionCases = expenseData.second,
+                        financialPosition = position,
+                    )
+                },
             ) { projects, workdays, expenses, inputs ->
                 val filteredWorkdays = PeriodAggregator.filterWorkdays(workdays, inputs.range, inputs.projectId)
                 val filteredExpenses = PeriodAggregator.filterExpenses(expenses, inputs.range, inputs.projectId)
@@ -128,6 +161,11 @@ class ReportsViewModel @Inject constructor(
                         )
                     },
                     companyPayments = inputs.companyPayments.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    pettyCashReceipts = inputs.pettyCashReceipts.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    financialExpenses = inputs.financialExpenses.filter { it.dateEpochDay in inputs.range.startEpochDay..inputs.range.endEpochDay },
+                    allFinancialExpenses = inputs.financialExpenses,
+                    submissionCases = inputs.submissionCases,
+                    financialPosition = inputs.financialPosition,
                 )
             }.collect { combined ->
                 _state.value = combined.copy(message = _state.value.message)
@@ -214,20 +252,37 @@ class ReportsViewModel @Inject constructor(
         }
     }
 
-    fun exportExpensesPdf() {
-        val rows = _state.value.expenseRows
-        if (rows.isEmpty()) {
+    fun exportExpensesPdf(scope: ExpensePdfScope = ExpensePdfScope.ALL) {
+        val current = _state.value
+        val visibleExpenses = when (scope) {
+            ExpensePdfScope.ALL -> current.financialExpenses
+            ExpensePdfScope.READY_TO_SUBMIT -> current.financialExpenses.filter {
+                it.status == ExpenseDecisionStatus.READY_TO_SUBMIT
+            }
+            ExpensePdfScope.SENT -> current.financialExpenses.filter {
+                it.status != ExpenseDecisionStatus.READY_TO_SUBMIT
+            }
+        }
+        if (visibleExpenses.isEmpty()) {
             showMessage(strings.get(R.string.msg_no_data_for_pdf)); return
         }
         viewModelScope.launch {
             try {
                 val settings = settingsRepository.getSettings()
-                val spec = ReportSpecBuilder.expenses(
-                    rows, _state.value.range, _state.value.companyPayments,
-                    _state.value.projectFilter != null, cashLedger.value,
-                    settings.operatorName, settings.currencyUnit,
+                val spec = ReportSpecBuilder.financialExpenses(
+                    current.financialExpenses,
+                    current.range,
+                    current.companyPayments,
+                    settings.operatorName,
+                    settings.currencyUnit,
+                    scope,
                 )
-                val name = "expenses-${DateFormatter.format(_state.value.range.startEpochDay, false).replace('/', '-')}.pdf"
+                val suffix = when (scope) {
+                    ExpensePdfScope.ALL -> "all"
+                    ExpensePdfScope.READY_TO_SUBMIT -> "ready"
+                    ExpensePdfScope.SENT -> "sent"
+                }
+                val name = "expenses-$suffix-${DateFormatter.format(current.range.startEpochDay, false).replace('/', '-')}.pdf"
                 val file = withContext(Dispatchers.IO) { writer.writePdf(spec, name) }
                 val saved = persistPdf(file, name)
                 generatedPdf = file
@@ -264,6 +319,34 @@ class ReportsViewModel @Inject constructor(
         }
     }
 
+    fun exportExpensesExcel(caseId: Long) {
+        val current = _state.value
+        val submissionCase = current.submissionCases.firstOrNull { it.id == caseId }
+        if (submissionCase == null) {
+            showMessage("پرونده ارسال انتخاب‌شده پیدا نشد.")
+            return
+        }
+        val expensesById = current.allFinancialExpenses.associateBy { it.id }
+        val expenses = submissionCase.expenseIds.mapNotNull(expensesById::get)
+        if (expenses.isEmpty() || expenses.size != submissionCase.expenseIds.distinct().size) {
+            showMessage("فاکتورهای این پرونده برای خروجی اکسل کامل نیستند.")
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val name = "tankhah-no${caseId}.xlsx"
+                val file = withContext(Dispatchers.IO) {
+                    File(appContext.cacheDir, name).also { TenkhahExcelExporter.write(it, expenses, caseId) }
+                }
+                _excelFile.value = file
+            } catch (t: Throwable) {
+                showMessage("ساخت فایل اکسل ناموفق بود.")
+            }
+        }
+    }
+
+    fun consumeExcelFile() { _excelFile.value = null }
+
     fun openGeneratedPdf() { generatedPdf?.let { runCatching { sharer.openPdf(it) } } }
 
     fun consumeMessage() { _state.value = _state.value.copy(message = null) }
@@ -286,5 +369,9 @@ class ReportsViewModel @Inject constructor(
         val selectedId: Long?,
         val cableTypes: List<CableType>,
         val companyPayments: List<CompanyPayment> = emptyList(),
+        val pettyCashReceipts: List<PettyCashReceipt> = emptyList(),
+        val financialExpenses: List<FinancialExpense> = emptyList(),
+        val submissionCases: List<ExpenseSubmissionCase> = emptyList(),
+        val financialPosition: FinancialPosition = FinancialPosition(0L, 0L),
     )
 }

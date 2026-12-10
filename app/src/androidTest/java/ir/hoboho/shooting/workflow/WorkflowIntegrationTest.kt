@@ -20,13 +20,13 @@ import ir.hoboho.shooting.core.backup.BackupManager
 import ir.hoboho.shooting.core.backup.BackupMapper
 import ir.hoboho.shooting.core.backup.BackupReadResult
 import ir.hoboho.shooting.core.common.Clock
-import ir.hoboho.shooting.core.common.ValidationException
 import ir.hoboho.shooting.core.date.DateRange
 import ir.hoboho.shooting.core.pdf.PdfDocumentSpec
 import ir.hoboho.shooting.core.pdf.PdfReportEngine
 import ir.hoboho.shooting.data.local.ShootingDatabase
 import ir.hoboho.shooting.data.repository.BackupRepositoryImpl
 import ir.hoboho.shooting.data.repository.ExpenseRepositoryImpl
+import ir.hoboho.shooting.data.repository.FinancialRepositoryImpl
 import ir.hoboho.shooting.data.repository.ProjectRepositoryImpl
 import ir.hoboho.shooting.data.repository.ReferenceRepositoryImpl
 import ir.hoboho.shooting.data.repository.SettingsRepositoryImpl
@@ -34,11 +34,14 @@ import ir.hoboho.shooting.data.repository.WorkdayRepositoryImpl
 import ir.hoboho.shooting.di.SeedCallback
 import ir.hoboho.shooting.domain.PeriodAggregator
 import ir.hoboho.shooting.domain.backup.RestoreStrategy
-import ir.hoboho.shooting.domain.model.Expense
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionRequest
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.SubmissionDecision
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
 import ir.hoboho.shooting.domain.report.ReportSpecBuilder
 import kotlinx.coroutines.flow.first
@@ -89,15 +92,17 @@ class WorkflowIntegrationTest {
         db, db.workdayDao(), db.operationDao(), db.projectDao(), db.cableTypeDao(), clock,
     )
 
-    private fun expenses() = ExpenseRepositoryImpl(
-        db, db.expenseDao(), db.expenseCategoryDao(), db.companyPaymentDao(), db.cashLedgerDao(), clock,
+    private fun financials() = FinancialRepositoryImpl(
+        db, db.pettyCashReceiptDao(), db.financialExpenseDao(), db.expenseSubmissionDao(), clock,
     )
 
-    private fun references() = ReferenceRepositoryImpl(db.cableTypeDao(), db.expenseCategoryDao())
+    private fun expenses() = ExpenseRepositoryImpl(financials())
+
+    private fun references() = ReferenceRepositoryImpl(db.cableTypeDao())
 
     private fun backups() = BackupRepositoryImpl(
         db, db.projectDao(), db.workdayDao(), db.operationDao(), db.cableTypeDao(),
-        db.expenseCategoryDao(), db.expenseDao(), db.companyPaymentDao(), db.cashLedgerDao(), db.appSettingDao(),
+        db.appSettingDao(), db.pettyCashReceiptDao(), db.financialExpenseDao(), db.expenseSubmissionDao(),
     )
 
     private fun settings() = SettingsRepositoryImpl(db.appSettingDao())
@@ -242,53 +247,103 @@ class WorkflowIntegrationTest {
     }
 
     @Test
-    fun expenseWorkflow_approvalReversalAndIndependentFinancialPdfs() = runBlocking {
+    fun expenseWorkflow_partialApprovalRejectionAndIndependentFinancialPdfs() = runBlocking {
         val projectId = projects().save(Project(name = "پروژه ب"))
         val cableId = db.cableTypeDao().getByCoreCount(12)!!.id
         val day = 20_701L
-        val workdayId = workdays().save(
+        workdays().save(
             Workday(projectId = projectId, dateEpochDay = day),
             listOf(operation(cableId, start = 0, end = 300)),
         )
-        val categoryId = db.expenseCategoryDao().getAll().first().id
-        val expenseId = expenses().save(
-            Expense(
-                dateEpochDay = day, categoryId = categoryId, amountToman = 1_000L,
-                description = "سوخت خودرو", projectId = projectId, workdayId = workdayId,
-                companyApproved = true,
-            ),
+
+        val repository = financials()
+        repeat(4) { index ->
+            repository.saveReceipt(
+                PettyCashReceipt(
+                    id = 0L,
+                    dateEpochDay = day + index,
+                    amountToman = 10_000_000L,
+                    description = "تنخواه ${index + 1}",
+                ),
+            )
+        }
+        val firstExpenseId = repository.saveExpense(
+            FinancialExpense(0L, day + 1, 23_000_000L, "فاکتور اصلی"),
         )
+        val rejectedExpenseId = repository.saveExpense(
+            FinancialExpense(0L, day + 2, 3_000_000L, "فاکتور مردود"),
+        )
+        val caseId = repository.submitExpenses(listOf(rejectedExpenseId, firstExpenseId))
+        repository.decideExpense(caseId, firstExpenseId, SubmissionDecision.APPROVED, 20_000_000L)
+        repository.decideExpense(caseId, rejectedExpenseId, SubmissionDecision.REJECTED)
 
-        val repo = expenses()
-        repo.save(repo.getExpense(expenseId)!!.copy(companyApproved = false))
-        val afterRejection = repo.observeCashLedger().first().filter { it.originId == expenseId }
-        assertThat(afterRejection).hasSize(2)
-        val originalDebit = afterRejection.single { it.originType == "EXPENSE" }
-        val reversal = afterRejection.single { it.originType == "REVERSAL" }
-        assertThat(reversal.amountToman).isEqualTo(1_000L)
-        assertThat(reversal.dateEpochDay).isEqualTo(day)
-        assertThat(reversal.reversalOfEntryId).isEqualTo(originalDebit.id)
+        val position = repository.observePosition().first()
+        assertThat(position.totalReceivedToman).isEqualTo(40_000_000L)
+        assertThat(position.totalApprovedExpensesToman).isEqualTo(20_000_000L)
+        assertThat(position.cashboxBalanceToman).isEqualTo(20_000_000L)
+        assertThat(repository.observeSubmissionCases().first().single().status.name).isEqualTo("CLOSED")
 
-        repo.save(repo.getExpense(expenseId)!!.copy(companyApproved = true))
-        val afterReapproval = repo.observeCashLedger().first().filter { it.originId == expenseId }
-        assertThat(afterReapproval).hasSize(3)
-        assertThat(afterReapproval.count { it.originType == "EXPENSE" }).isEqualTo(2)
-
+        val compatibility = expenses()
         val range = DateRange(day - 1, day + 3)
         val allWorkdays = workdays().getAllWorkdaysWithOperations()
-        val allExpenses = repo.getAllExpenses()
+        val allExpenses = compatibility.getAllExpenses()
+        val payments = compatibility.getAllCompanyPayments()
         val report = PeriodAggregator.build(
-            range = range, workdays = allWorkdays, expenses = allExpenses,
+            range = range,
+            workdays = allWorkdays,
+            expenses = allExpenses,
+            companyPayments = payments,
             cableTypes = references().getAllCableTypes(),
         )
         assertThat(report.totalLengthMeters).isEqualTo(300)
-        assertThat(report.totalExpensesToman).isEqualTo(1_000L)
+        assertThat(report.totalExpensesToman).isEqualTo(20_000_000L)
+        assertThat(report.receivedToman).isEqualTo(40_000_000L)
+        assertThat(report.outstandingToman).isEqualTo(20_000_000L)
         render(ReportSpecBuilder.period(report), "period-workflow.pdf")
 
         val rows = allExpenses.map { expense -> ExpenseReportRow(expense) }
-        val ledger = repo.observeCashLedger().first()
-        render(ReportSpecBuilder.expenses(rows, range, cashLedger = ledger), "expenses-workflow.pdf")
-        render(ReportSpecBuilder.expensesExecutiveSummary(rows, emptyList(), range, cashLedger = ledger), "financial-summary-workflow.pdf")
+        render(ReportSpecBuilder.expenses(rows, range, payments), "expenses-workflow.pdf")
+        render(ReportSpecBuilder.expensesExecutiveSummary(rows, payments, range), "financial-summary-workflow.pdf")
+        Unit
+    }
+
+    @Test
+    fun batchCompanyDecisionsAreAtomicAcrossSubmissionCases() = runBlocking {
+        val repository = financials()
+        val firstId = repository.saveExpense(FinancialExpense(0L, 20_710L, 900_000L, "فاکتور اول"))
+        val secondId = repository.saveExpense(FinancialExpense(0L, 20_711L, 700_000L, "فاکتور دوم"))
+        val thirdId = repository.saveExpense(FinancialExpense(0L, 20_712L, 500_000L, "فاکتور سوم"))
+        val firstCase = repository.submitExpenses(listOf(firstId, secondId))
+        val secondCase = repository.submitExpenses(listOf(thirdId))
+
+        // A stale/invalid row must roll back the whole batch, including the valid first decision.
+        val failedBatch = runCatching {
+            repository.decideExpenses(
+                listOf(
+                    ExpenseDecisionRequest(firstCase, firstId, SubmissionDecision.APPROVED),
+                    ExpenseDecisionRequest(999_999L, secondId, SubmissionDecision.REJECTED),
+                ),
+            )
+        }
+        assertThat(failedBatch.isFailure).isTrue()
+        assertThat(repository.observeExpenses().first().map { it.status.name })
+            .containsExactly("SUBMITTED", "SUBMITTED", "SUBMITTED")
+
+        repository.decideExpenses(
+            listOf(
+                ExpenseDecisionRequest(firstCase, firstId, SubmissionDecision.APPROVED, 600_000L),
+                ExpenseDecisionRequest(firstCase, secondId, SubmissionDecision.REJECTED),
+                ExpenseDecisionRequest(secondCase, thirdId, SubmissionDecision.APPROVED),
+            ),
+        )
+
+        val finalExpenses = repository.observeExpenses().first().associateBy { it.id }
+        assertThat(finalExpenses[firstId]!!.amountToman).isEqualTo(600_000L)
+        assertThat(finalExpenses[firstId]!!.status.name).isEqualTo("APPROVED")
+        assertThat(finalExpenses[secondId]!!.status.name).isEqualTo("REJECTED")
+        assertThat(finalExpenses[thirdId]!!.status.name).isEqualTo("APPROVED")
+        assertThat(repository.observeSubmissionCases().first().map { it.status.name })
+            .containsExactly("CLOSED", "CLOSED")
         Unit
     }
 

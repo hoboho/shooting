@@ -80,7 +80,7 @@
     <string name="dashboard_view_operations">نمایش همه اجراها</string>
     <string name="dashboard_recent_operations">آخرین اجراها</string>
     <string name="dashboard_period_length">طول شوتینگ بازه</string>
-    <string name="dashboard_outstanding">مانده طلب از شرکت</string>
+    <string name="dashboard_outstanding">مانده صندوق تنخواه</string>
     <string name="dashboard_quick_workday">ثبت گزارش روزانه</string>
     <string name="dashboard_quick_report">مشاهده گزارش‌ها</string>
     <string name="dashboard_this_month">ماه جاری</string>
@@ -158,7 +158,6 @@
     <string name="reports_pdf_expenses">خروجی فایل هزینه‌ها</string>
     <string name="reports_total_length">مجموع طول شوتینگ</string>
     <string name="reports_expense_totals">جمع هزینه‌ها</string>
-    <string name="reports_note_length_money">مقادیر طول (متر) و مبالغ (تومان) همواره جداگانه نمایش داده می شوند.</string>
     <string name="msg_pdf_saved">فایل ساخته و ذخیره شد: %1$s</string>
     <string name="msg_pdf_failed">ساخت فایل ناموفق بود.</string>
     <string name="msg_save_failed">ذخیره فایل ناموفق بود؛ فایل همچنان قابل ارسال است.</string>
@@ -196,7 +195,7 @@
     <string name="backup_legacy_warning">این فایل قدیمی وضعیت تایید هزینه و تاریخچهٔ کامل دفتر نقدی را ذخیره نکرده است؛ پیش از بازیابی، اطلاعات مالی را بررسی کنید.</string>
     <string name="backup_restore_conflict">اطلاعات پشتیبان با داده‌های فعلی سازگار نیست؛ بازیابی اعمال نشد.</string>
     <string name="backup_exported_at">تاریخ ایجاد</string>
-    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | دریافتی‌ها: %5$s</string>
+    <string name="backup_counts">پروژه‌ها: %1$s | گزارش‌ها: %2$s | اجراها: %3$s | هزینه‌ها: %4$s | تنخواه‌ها: %5$s | پرونده‌ها: %6$s | سوابق ارسال: %7$s</string>
     <string name="backup_strategy">روش بازیابی</string>
     <string name="backup_strategy_add_only">فقط افزودن (داده های فعلی تغییر نمی کنند)</string>
     <string name="backup_strategy_merge">ادغام و به روز رسانی موارد همسان</string>

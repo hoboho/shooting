@@ -113,11 +113,6 @@ fun SettingsScreen(
                         onClick = onOpenReferences,
                         level = ButtonLevel.Outline,
                     )
-                    ShootingButton(
-                        text = stringResource(R.string.settings_expense_categories),
-                        onClick = onOpenReferences,
-                        level = ButtonLevel.Outline,
-                    )
                 }
             }
             item {

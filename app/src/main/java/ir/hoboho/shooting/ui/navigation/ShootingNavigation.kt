@@ -44,8 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.hoboho.shooting.R
 import ir.hoboho.shooting.feature.dashboard.DashboardScreen
-import ir.hoboho.shooting.feature.expenses.ExpenseEditorScreen
-import ir.hoboho.shooting.feature.expenses.ExpensesScreen
+import ir.hoboho.shooting.feature.expenses.FinancialScreen
 import ir.hoboho.shooting.feature.projects.ProjectEditorScreen
 import ir.hoboho.shooting.feature.projects.ProjectsScreen
 import ir.hoboho.shooting.feature.reports.ReportsScreen
@@ -70,12 +69,10 @@ object Routes {
     const val PROJECT_EDITOR = "project_editor/{projectId}"
     const val WORKDAY_EDITOR = "workday_editor/{workdayId}/{projectId}/{forceNew}"
     const val WORKDAY_DETAIL = "workday_detail/{workdayId}"
-    const val EXPENSE_EDITOR = "expense_editor/{expenseId}"
 
     fun projectEditor(id: Long) = "project_editor/$id"
     fun workdayEditor(workdayId: Long, projectId: Long = 0L, forceNew: Boolean = true) = "workday_editor/$workdayId/$projectId/$forceNew"
     fun workdayDetail(id: Long) = "workday_detail/$id"
-    fun expenseEditor(id: Long) = "expense_editor/$id"
 }
 
 enum class TopLevelDestination(
@@ -300,19 +297,7 @@ fun ShootingNavHost(
             )
         }
         composable(Routes.EXPENSES) {
-            ExpensesScreen(
-                onNewExpense = { navController.navigate(Routes.expenseEditor(0L)) },
-                onEditExpense = { id -> navController.navigate(Routes.expenseEditor(id)) },
-            )
-        }
-        composable(
-            Routes.EXPENSE_EDITOR,
-            arguments = listOf(longArg("expenseId")),
-        ) { entry ->
-            ExpenseEditorScreen(
-                expenseId = entry.arguments?.getLong("expenseId") ?: 0L,
-                onDone = { navController.popBackStack() },
-            )
+            FinancialScreen()
         }
         composable(Routes.REPORTS) { ReportsScreen() }
         composable(Routes.SETTINGS) {

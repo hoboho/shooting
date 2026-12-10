@@ -8,7 +8,7 @@ plugins {
 }
 
 // All version values come from gradle.properties, so the APK, the UI and the
-// backup metadata can never disagree. CI passes -Pshooting.versionBuild=<run>.
+// backup metadata use the same explicitly versioned build.
 val versionBase = findProperty("shooting.versionBase")?.toString() ?: "1.0"
 val versionCodeBase = findProperty("shooting.versionCodeBase")?.toString()?.toIntOrNull() ?: 1000
 val versionBuild = findProperty("shooting.versionBuild")?.toString()?.toIntOrNull() ?: 1

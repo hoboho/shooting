@@ -4,15 +4,20 @@ import ir.hoboho.shooting.domain.ShootingCalculator
 import ir.hoboho.shooting.domain.Validator
 import ir.hoboho.shooting.domain.model.AppSettings
 import ir.hoboho.shooting.domain.model.CableType
-import ir.hoboho.shooting.domain.model.CompanyPayment
 import ir.hoboho.shooting.domain.model.Expense
-import ir.hoboho.shooting.domain.model.ExpenseCategory
 import ir.hoboho.shooting.domain.model.PointType
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.ThemeMode
 import ir.hoboho.shooting.domain.model.CurrencyUnit
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.finance.PettyCashReceipt
+import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
+import ir.hoboho.shooting.domain.finance.ExpenseSubmissionAttempt
+import ir.hoboho.shooting.domain.finance.SubmissionCaseStatus
+import ir.hoboho.shooting.domain.finance.SubmissionDecision
 
 /** Thrown when a backup cannot be mapped without losing data. */
 class BackupIntegrityException(message: String) : IllegalArgumentException(message)
@@ -39,6 +44,8 @@ object BackupMapper {
         val workdayUuid = data.workdays.associate { it.id to it.uuid }
         val cableCore = data.cableTypes.associate { it.id to it.coreCount }
         val categoryName = data.categories.associate { it.id to it.name }
+        val financialExpenseUuid = data.financialExpenses.associate { it.id to it.uuid }
+        val submissionCaseUuid = data.submissionCases.associate { it.id to it.uuid }
         return BackupPayload(
             formatVersion = formatVersion,
             appVersionName = appVersionName,
@@ -80,15 +87,40 @@ object BackupMapper {
                     it.receiptReference, it.note, it.createdAt)
             },
             cashLedger = data.cashLedger.orEmpty(),
+            pettyCashReceipts = data.pettyCashReceipts.map {
+                PettyCashReceiptDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.createdAtEpochMilli, it.updatedAtEpochMilli)
+            },
+            financialExpenses = data.financialExpenses.map {
+                FinancialExpenseDto(it.uuid, it.dateEpochDay, it.amountToman, it.description, it.status.name, it.createdAtEpochMilli, it.updatedAtEpochMilli, it.invoiceNumber)
+            },
+            submissionCases = data.submissionCases.map { submission ->
+                ExpenseSubmissionCaseDto(
+                    uuid = submission.uuid,
+                    createdAt = submission.createdAtEpochMilli,
+                    closedAt = submission.closedAtEpochMilli,
+                    status = submission.status.name,
+                    expenseUuids = submission.expenseIds.map { id ->
+                        financialExpenseUuid[id] ?: throw BackupIntegrityException("Unknown financial expense id: $id")
+                    },
+                )
+            },
+            submissionAttempts = data.submissionAttempts.map { attempt ->
+                ExpenseSubmissionAttemptDto(
+                    uuid = attempt.uuid,
+                    caseUuid = submissionCaseUuid[attempt.caseId]
+                        ?: throw BackupIntegrityException("Unknown submission case id: ${attempt.caseId}"),
+                    expenseUuid = financialExpenseUuid[attempt.expenseId]
+                        ?: throw BackupIntegrityException("Unknown financial expense id: ${attempt.expenseId}"),
+                    submittedAt = attempt.submittedAtEpochMilli,
+                    decidedAt = attempt.decidedAtEpochMilli,
+                    decision = attempt.decision?.name,
+                )
+            },
         )
     }
 
     /** Rebuilds domain rows with fresh sequential local ids. */
     fun toData(payload: BackupPayload): BackupData {
-        val projectIds = payload.projects.mapIndexed { i, p -> p.uuid to (i + 1).toLong() }.toMap()
-        val workdayIds = payload.workdays.mapIndexed { i, w -> w.uuid to (i + 1).toLong() }.toMap()
-        val cableIds = payload.cableTypes.mapIndexed { i, c -> c.coreCount to (i + 1).toLong() }.toMap()
-        val categoryIds = payload.categories.mapIndexed { i, c -> c.name to (i + 1).toLong() }.toMap()
         val projectNames = payload.projects.associate { it.uuid to it.name }
 
         fun resolve(map: Map<String, Long>, key: String, what: String, allowBlank: Boolean = false): Long? {
@@ -103,6 +135,7 @@ object BackupMapper {
             Project(i + 1L, p.uuid, p.name, p.workArea, p.employer, p.supervisor,
                 p.description, p.active, p.createdAt, p.updatedAt)
         }
+        val projectIds = payload.projects.mapIndexed { i, p -> p.uuid to (i + 1L) }.toMap()
         val workdays = payload.workdays.mapIndexed { i, w ->
             Workday(
                 id = i + 1L, uuid = w.uuid,
@@ -113,6 +146,8 @@ object BackupMapper {
                 totalLengthMeters = w.totalLengthMeters, createdAt = w.createdAt, updatedAt = w.updatedAt,
             )
         }
+        val workdayIds = payload.workdays.mapIndexed { i, w -> w.uuid to (i + 1L) }.toMap()
+        val cableIds = payload.cableTypes.mapIndexed { i, cable -> cable.coreCount to (i + 1L) }.toMap()
         val operations = payload.operations.mapIndexed { i, o ->
             ShootingOperation(
                 id = i + 1L, uuid = o.uuid,
@@ -127,30 +162,92 @@ object BackupMapper {
                 endMeter = o.endMeter,
                 cableTypeId = cableIds[o.cableTypeCoreCount]
                     ?: throw BackupIntegrityException("Unknown cable type: ${o.cableTypeCoreCount}"),
-                // Never trust a stored calculation: recompute from the readings.
                 lengthMeters = ShootingCalculator.lengthMeters(o.startMeter, o.endMeter),
                 createdAt = o.createdAt, updatedAt = o.updatedAt,
             )
         }
-        val expenses = payload.expenses.mapIndexed { i, e ->
-            Expense(
-                id = i + 1L, uuid = e.uuid, dateEpochDay = e.dateEpochDay,
-                categoryId = categoryIds[e.categoryName]
-                    ?: throw BackupIntegrityException("Unknown expense category: ${e.categoryName}"),
-                categoryName = e.categoryName, amountToman = e.amountToman,
-                description = e.description, receiptReference = e.receiptReference,
-                projectId = resolve(projectIds, e.projectUuid, "project", allowBlank = true),
-                projectName = projectNames[e.projectUuid],
-                workdayId = resolve(workdayIds, e.workdayUuid, "workday", allowBlank = true),
-                companyApproved = e.companyApproved,
-                createdAt = e.createdAt, updatedAt = e.updatedAt,
+        val receipts = if (payload.pettyCashReceipts.isNotEmpty()) {
+            payload.pettyCashReceipts.mapIndexed { index, receipt ->
+                PettyCashReceipt(
+                    id = index + 1L,
+                    dateEpochDay = receipt.dateEpochDay,
+                    amountToman = receipt.amountToman,
+                    description = receipt.description,
+                    uuid = receipt.uuid,
+                    createdAtEpochMilli = receipt.createdAt,
+                    updatedAtEpochMilli = receipt.updatedAt,
+                )
+            }
+        } else {
+            payload.companyPayments.mapIndexed { index, payment ->
+                PettyCashReceipt(
+                    id = index + 1L,
+                    dateEpochDay = payment.dateEpochDay,
+                    amountToman = payment.amountToman,
+                    description = payment.receiptReference.ifBlank { payment.note },
+                    uuid = payment.uuid,
+                    createdAtEpochMilli = payment.createdAt,
+                    updatedAtEpochMilli = payment.createdAt,
+                )
+            }
+        }
+        val financialExpenses = if (payload.financialExpenses.isNotEmpty()) {
+            payload.financialExpenses.mapIndexed { index, expense ->
+                FinancialExpense(
+                    id = index + 1L,
+                    dateEpochDay = expense.dateEpochDay,
+                    amountToman = expense.amountToman,
+                    description = expense.description,
+                    invoiceNumber = expense.invoiceNumber,
+                    status = ExpenseDecisionStatus.READY_TO_SUBMIT,
+                    uuid = expense.uuid,
+                    createdAtEpochMilli = expense.createdAt,
+                    updatedAtEpochMilli = expense.updatedAt,
+                )
+            }
+        } else {
+            payload.expenses.mapIndexed { index, expense ->
+                FinancialExpense(
+                    id = index + 1L,
+                    dateEpochDay = expense.dateEpochDay,
+                    amountToman = expense.amountToman,
+                    description = expense.description,
+                    invoiceNumber = expense.receiptReference,
+                    status = ExpenseDecisionStatus.READY_TO_SUBMIT,
+                    uuid = expense.uuid,
+                    createdAtEpochMilli = expense.createdAt,
+                    updatedAtEpochMilli = expense.updatedAt,
+                )
+            }
+        }
+        val financialExpenseIds = financialExpenses.associate { it.uuid to it.id }
+        val submissionCaseIds = payload.submissionCases.mapIndexed { index, case -> case.uuid to (index + 1L) }.toMap()
+        val submissionCases = payload.submissionCases.mapIndexed { index, case ->
+            ExpenseSubmissionCase(
+                id = index + 1L,
+                createdAtEpochMilli = case.createdAt,
+                expenseIds = case.expenseUuids.map { uuid ->
+                    financialExpenseIds[uuid] ?: throw BackupIntegrityException("Unknown submission expense: $uuid")
+                },
+                status = runCatching { SubmissionCaseStatus.valueOf(case.status) }
+                    .getOrDefault(SubmissionCaseStatus.OPEN),
+                uuid = case.uuid,
+                closedAtEpochMilli = case.closedAt,
             )
         }
-        val companyPayments = payload.companyPayments.mapIndexed { i, payment ->
-            CompanyPayment(
-                id = i + 1L, uuid = payment.uuid, amountToman = payment.amountToman,
-                dateEpochDay = payment.dateEpochDay, receiptReference = payment.receiptReference,
-                note = payment.note, createdAt = payment.createdAt,
+        val submissionAttempts = payload.submissionAttempts.mapIndexed { index, attempt ->
+            ExpenseSubmissionAttempt(
+                id = index + 1L,
+                caseId = submissionCaseIds[attempt.caseUuid]
+                    ?: throw BackupIntegrityException("Unknown submission case: ${attempt.caseUuid}"),
+                expenseId = financialExpenseIds[attempt.expenseUuid]
+                    ?: throw BackupIntegrityException("Unknown submission expense: ${attempt.expenseUuid}"),
+                submittedAtEpochMilli = attempt.submittedAt,
+                decidedAtEpochMilli = attempt.decidedAt,
+                decision = attempt.decision?.let {
+                    runCatching { SubmissionDecision.valueOf(it) }.getOrNull()
+                },
+                uuid = attempt.uuid,
             )
         }
         val settings = AppSettings(
@@ -171,22 +268,14 @@ object BackupMapper {
             cableTypes = payload.cableTypes.mapIndexed { i, c ->
                 CableType(i + 1L, c.coreCount, c.label, c.active, c.sortOrder)
             },
-            categories = payload.categories.mapIndexed { i, c ->
-                ExpenseCategory(i + 1L, c.name, c.active, c.sortOrder)
-            },
-            expenses = expenses,
-            companyPayments = companyPayments + payload.settlements.mapIndexed { index, legacy ->
-                CompanyPayment(
-                    id = companyPayments.size + index + 1L,
-                    uuid = "legacy-settlement-${legacy.uuid}",
-                    amountToman = legacy.amountToman,
-                    dateEpochDay = legacy.dateEpochDay,
-                    receiptReference = "",
-                    note = legacy.note,
-                    createdAt = legacy.createdAt,
-                )
-            },
-            cashLedger = if (payload.formatVersion >= 2) payload.cashLedger else null,
+            categories = emptyList(),
+            expenses = emptyList(),
+            companyPayments = emptyList(),
+            cashLedger = null,
+            pettyCashReceipts = receipts,
+            financialExpenses = financialExpenses,
+            submissionCases = emptyList(),
+            submissionAttempts = emptyList(),
         )
     }
 
@@ -194,6 +283,57 @@ object BackupMapper {
     fun validate(payload: BackupPayload): List<String> = buildList {
         if (payload.formatVersion !in 1..BackupCodec.FORMAT_VERSION) {
             add("نسخه قالب پشتیبانی نمی شود: ${payload.formatVersion}")
+        }
+        if (payload.formatVersion >= 3) {
+            if (payload.categories.isNotEmpty() || payload.expenses.isNotEmpty() ||
+                payload.settlements.isNotEmpty() || payload.companyPayments.isNotEmpty() ||
+                payload.cashLedger.isNotEmpty()
+            ) add("نسخه جدید پشتیبان نباید شامل ساختار مالی قدیمی باشد")
+
+            val receiptIds = payload.pettyCashReceipts.map { it.uuid }
+            val expenseIds = payload.financialExpenses.map { it.uuid }
+            val caseIds = payload.submissionCases.map { it.uuid }
+            val attemptIds = payload.submissionAttempts.map { it.uuid }
+            if (receiptIds.any { it.isBlank() } || receiptIds.toSet().size != receiptIds.size)
+                add("شناسه تنخواه دریافتی تکراری یا نامعتبر است")
+            if (expenseIds.any { it.isBlank() } || expenseIds.toSet().size != expenseIds.size)
+                add("شناسه هزینه تکراری یا نامعتبر است")
+            if (caseIds.any { it.isBlank() } || caseIds.toSet().size != caseIds.size)
+                add("شناسه پرونده ارسال تکراری یا نامعتبر است")
+            if (attemptIds.any { it.isBlank() } || attemptIds.toSet().size != attemptIds.size)
+                add("شناسه تلاش ارسال تکراری یا نامعتبر است")
+            payload.pettyCashReceipts.filter { it.amountToman <= 0L }
+                .forEach { add("مبلغ تنخواه دریافتی نامعتبر است: ${it.uuid}") }
+            payload.financialExpenses.forEach { expense ->
+                if (expense.amountToman <= 0L) add("مبلغ هزینه نامعتبر است: ${expense.uuid}")
+                if (runCatching { ExpenseDecisionStatus.valueOf(expense.status) }.isFailure)
+                    add("وضعیت هزینه نامعتبر است: ${expense.uuid}")
+            }
+            val financialExpenseIds = expenseIds.toSet()
+            val caseUuidSet = caseIds.toSet()
+            val activeExpenseIds = mutableSetOf<String>()
+            payload.submissionCases.forEach { submission ->
+                if (runCatching { SubmissionCaseStatus.valueOf(submission.status) }.isFailure)
+                    add("وضعیت پرونده ارسال نامعتبر است: ${submission.uuid}")
+                if (submission.expenseUuids.isEmpty() || submission.expenseUuids.toSet().size != submission.expenseUuids.size)
+                    add("فهرست هزینه‌های پرونده نامعتبر است: ${submission.uuid}")
+                submission.expenseUuids.filter { it !in financialExpenseIds }
+                    .forEach { add("هزینه ناموجود در پرونده: $it") }
+                if (submission.status == SubmissionCaseStatus.OPEN.name) {
+                    submission.expenseUuids.forEach { uuid ->
+                        if (!activeExpenseIds.add(uuid)) add("هزینه در چند پرونده فعال ثبت شده است: $uuid")
+                    }
+                }
+            }
+            payload.submissionAttempts.forEach { attempt ->
+                if (attempt.caseUuid !in caseUuidSet || attempt.expenseUuid !in financialExpenseIds)
+                    add("ارجاع تلاش ارسال نامعتبر است: ${attempt.uuid}")
+                if (attempt.decision != null &&
+                    runCatching { SubmissionDecision.valueOf(attempt.decision) }.isFailure
+                ) add("نتیجه تلاش ارسال نامعتبر است: ${attempt.uuid}")
+                if ((attempt.decision == null) != (attempt.decidedAt == null))
+                    add("زمان تعیین تکلیف تلاش ارسال نامعتبر است: ${attempt.uuid}")
+            }
         }
         if (payload.formatVersion >= 2) {
             val entries = payload.cashLedger

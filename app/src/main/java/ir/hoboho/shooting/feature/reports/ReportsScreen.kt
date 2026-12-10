@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -36,6 +38,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sign
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ir.hoboho.shooting.R
@@ -43,15 +48,18 @@ import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
 import ir.hoboho.shooting.core.format.LocalCurrencyUnit
 import ir.hoboho.shooting.domain.PeriodAggregator
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.model.CableLengthRow
 import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.Workday
+import ir.hoboho.shooting.domain.report.ExpensePdfScope
 import ir.hoboho.shooting.ui.components.ChoiceChips
 import ir.hoboho.shooting.ui.components.DateRangeFields
 import ir.hoboho.shooting.ui.components.EmptyState
 import ir.hoboho.shooting.ui.components.SectionCard
 import ir.hoboho.shooting.ui.components.ShootingButton
 import ir.hoboho.shooting.ui.components.ShootingDropdown
+import ir.hoboho.shooting.ui.components.ShootingSearchableDropdown
 import ir.hoboho.shooting.ui.components.StatRow
 import ir.hoboho.shooting.ui.components.rememberFileSaveAction
 
@@ -81,13 +89,37 @@ private data class ProjectFilterChoice(val project: Project?)
 fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currencyUnit = LocalCurrencyUnit.current
-    val cashLedger by viewModel.cashLedger.collectAsStateWithLifecycle()
     val pdfReady by viewModel.pdfReady.collectAsStateWithLifecycle()
+    val excelFile by viewModel.excelFile.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var selectedSubmissionCaseId by remember { mutableStateOf<Long?>(null) }
+    var selectedExpensePdfScope by remember { mutableStateOf(ExpensePdfScope.ALL) }
+    val excelSaveLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ) { uri ->
+        val source = excelFile
+        if (uri != null && source != null) {
+            runCatching {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: error("Unable to open destination")
+                source.inputStream().use { input -> output.use { input.copyTo(it) } }
+            }.onSuccess {
+                scope.launch { snackbar.showSnackbar("فایل اکسل ذخیره شد.") }
+            }.onFailure {
+                scope.launch { snackbar.showSnackbar("ذخیره فایل اکسل ناموفق بود.") }
+            }
+        }
+        viewModel.consumeExcelFile()
+    }
+    LaunchedEffect(excelFile) {
+        excelFile?.let { excelSaveLauncher.launch(it.name) }
+    }
     val allProjectsText = stringResource(R.string.label_all_projects)
     val exportDaily = rememberFileSaveAction(viewModel::exportDailyPdf)
     val exportPeriod = rememberFileSaveAction(viewModel::exportPeriodPdf)
-    val exportExpenses = rememberFileSaveAction(viewModel::exportExpensesPdf)
+    val exportExpenses = rememberFileSaveAction { viewModel.exportExpensesPdf(selectedExpensePdfScope) }
     val exportExpensesSummary = rememberFileSaveAction(viewModel::exportExpensesSummaryPdf)
     val exportProject = rememberFileSaveAction(viewModel::exportProjectPdf)
 
@@ -287,9 +319,6 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                         SectionCard(title = stringResource(R.string.label_expense_summary), icon = Icons.Filled.AccountBalanceWallet) {
                             StatRow(stringResource(R.string.reports_expense_totals),
                                 NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
-                            Text(stringResource(R.string.reports_note_length_money),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     item {
@@ -332,9 +361,7 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                 ReportTab.EXPENSES -> {
                     item {
                         SectionCard(title = "سوابق تنخواه دریافتی", icon = Icons.Filled.AccountBalanceWallet) {
-                            val visiblePayments = state.companyPayments.filter {
-                                it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
-                            }.sortedByDescending { it.dateEpochDay }
+                            val visiblePayments = state.pettyCashReceipts
                             if (visiblePayments.isEmpty()) {
                                 EmptyState(stringResource(R.string.label_no_data))
                             } else {
@@ -345,8 +372,8 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                                         ) {
                                             androidx.compose.foundation.layout.Column {
                                                 Text(DateFormatter.format(payment.dateEpochDay), style = MaterialTheme.typography.bodyMedium)
-                                                if (payment.receiptReference.isNotBlank()) {
-                                                    Text("رسید: ${payment.receiptReference}", style = MaterialTheme.typography.labelSmall,
+                                                if (payment.description.isNotBlank()) {
+                                                    Text(payment.description, style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                                 }
                                             }
@@ -365,39 +392,83 @@ fun ReportsScreen(viewModel: ReportsViewModel = hiltViewModel()) {
                     }
                     item {
                         SectionCard(title = stringResource(R.string.label_expense_summary)) {
-                            val periodLedger = cashLedger.filter {
-                                it.dateEpochDay in state.range.startEpochDay..state.range.endEpochDay
-                            }
-                            StatRow("جمع هزینه‌ها",
-                                NumberFormatter.formatMoney(state.periodReport.totalExpensesToman, currencyUnit))
+                            val approvedTotal = state.financialExpenses
+                                .filter { it.status == ExpenseDecisionStatus.APPROVED }
+                                .sumOf { it.amountToman }
+                            val totalReceived = state.pettyCashReceipts.sumOf { it.amountToman }
+                            val cashboxBalance = Math.subtractExact(totalReceived, approvedTotal)
+                            StatRow("هزینه‌های تأییدشده",
+                                NumberFormatter.formatMoney(approvedTotal, currencyUnit))
                             StatRow("تنخواه دریافتی",
-                                NumberFormatter.formatMoney(state.companyPayments.sumOf { it.amountToman }, currencyUnit))
-                            StatRow("مجموع برگشتی‌ها",
-                                NumberFormatter.formatMoney(periodLedger.filter { it.originType == "REVERSAL" }.sumOf { it.amountToman }, currencyUnit))
-                            StatRow("خالص گردش مالی دفترکل",
-                                NumberFormatter.formatMoney(periodLedger.sumOf { it.amountToman }, currencyUnit), emphasised = true)
+                                NumberFormatter.formatMoney(totalReceived, currencyUnit))
+                            StatRow("مانده صندوق تنخواه",
+                                NumberFormatter.formatMoney(cashboxBalance, currencyUnit), emphasised = true)
                         }
                     }
                     item {
                         SectionCard(title = stringResource(R.string.reports_expenses), icon = Icons.Filled.ReceiptLong) {
-                            if (state.expenseRows.isEmpty()) {
+                            val reportExpenses = state.financialExpenses
+                            if (reportExpenses.isEmpty()) {
                                 EmptyState(stringResource(R.string.label_no_data))
                             } else {
-                                state.expenseRows.forEach { row ->
+                                reportExpenses.forEach { expense ->
                                     StatRow(
-                                        label = "${DateFormatter.format(row.expense.dateEpochDay)} — ${row.expense.categoryName}",
-                                        value = NumberFormatter.formatMoney(row.expense.amountToman, currencyUnit),
+                                        label = "${DateFormatter.format(expense.dateEpochDay)} — ${expense.description}",
+                                        value = NumberFormatter.formatMoney(expense.amountToman, currencyUnit),
+                                        hint = expense.invoiceNumber.takeIf { it.isNotBlank() }?.let { "فاکتور: $it" },
                                     )
                                 }
                             }
                         }
                     }
                     item {
-                        ShootingButton(
-                            text = stringResource(R.string.reports_pdf_expenses),
-                            onClick = exportExpenses,
-                            icon = Icons.Filled.PictureAsPdf,
-                        )
+                        SectionCard(title = "خروجی اکسل پرونده ارسال", icon = Icons.Filled.TableView) {
+                            val submissionCases = state.submissionCases.sortedByDescending { it.id }
+                            val selectedCase = submissionCases.firstOrNull { it.id == selectedSubmissionCaseId }
+                                ?: submissionCases.firstOrNull()
+                            if (submissionCases.isEmpty()) {
+                                EmptyState("هنوز پرونده ارسالی ثبت نشده است.")
+                            } else {
+                                ShootingSearchableDropdown(
+                                    label = "جست‌وجو و انتخاب پرونده",
+                                    options = submissionCases,
+                                    selected = selectedCase,
+                                    onSelected = { selectedSubmissionCaseId = it.id },
+                                    labelOf = { "پرونده ${NumberFormatter.formatInteger(it.id.toInt())} · ${NumberFormatter.formatInteger(it.expenseIds.size)} فاکتور" },
+                                )
+                            }
+                            ShootingButton(
+                                text = "خروجی اکسل پرونده",
+                                onClick = { selectedCase?.let { viewModel.exportExpensesExcel(it.id) } },
+                                icon = Icons.Filled.TableView,
+                                enabled = selectedCase != null,
+                            )
+                        }
+                    }
+                    item {
+                        SectionCard(title = "محتوای خروجی PDF", icon = Icons.Filled.PictureAsPdf) {
+                            ChoiceChips(
+                                options = ExpensePdfScope.entries,
+                                selected = selectedExpensePdfScope,
+                                onSelected = { selectedExpensePdfScope = it },
+                                labelOf = { it.label },
+                            )
+                            val hasExpensesForScope = when (selectedExpensePdfScope) {
+                                ExpensePdfScope.ALL -> state.financialExpenses.isNotEmpty()
+                                ExpensePdfScope.READY_TO_SUBMIT -> state.financialExpenses.any {
+                                    it.status == ExpenseDecisionStatus.READY_TO_SUBMIT
+                                }
+                                ExpensePdfScope.SENT -> state.financialExpenses.any {
+                                    it.status != ExpenseDecisionStatus.READY_TO_SUBMIT
+                                }
+                            }
+                            ShootingButton(
+                                text = stringResource(R.string.reports_pdf_expenses),
+                                onClick = exportExpenses,
+                                icon = Icons.Filled.PictureAsPdf,
+                                enabled = hasExpensesForScope,
+                            )
+                        }
                     }
                     item {
                         ShootingButton(
