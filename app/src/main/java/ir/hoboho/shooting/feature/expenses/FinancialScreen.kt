@@ -401,6 +401,19 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                 }
             }
             item {
+                ExpenseApprovalPanel(
+                    state = state,
+                    viewModel = viewModel,
+                    onReview = { caseId, expense ->
+                        decisionDraft = FinancialDecisionDraft(
+                            caseId = caseId,
+                            expenseId = expense.id,
+                            amount = NumberFormatter.amountInputValue(expense.amountToman, currency).orEmpty(),
+                        )
+                    },
+                )
+            }
+            item {
                 SectionCard(title = "پرونده‌های ارسال به شرکت", icon = Icons.Filled.ReceiptLong) {
                     if (state.submissionCases.isEmpty()) {
                         Text("هنوز پرونده ارسالی ثبت نشده است.", color = MaterialTheme.colorScheme.onSurfaceVariant)
