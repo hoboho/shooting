@@ -103,33 +103,36 @@ fun JalaliDatePickerDialog(
         title = { Text(stringResource(R.string.date_picker_title)) },
         text = {
             Column {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                // Fix physical placement explicitly: the next-month control is
+                // always on the left (left-pointing chevron), and previous-month
+                // is always on the right (right-pointing chevron), independent
+                // of inherited RTL mirroring behavior.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        // In RTL, the first item is physically on the right:
-                        // previous month therefore uses a right-pointing arrow.
-                        IconButton(onClick = {
-                            if (month == 1) { month = 12; year -= 1 } else month -= 1
-                        }) {
-                            MonthDirectionArrow(
-                                pointsRight = true,
-                                contentDescription = stringResource(R.string.calendar_month_previous),
-                            )
-                        }
-                        Text(
-                            text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        // Next month is physically on the left in the RTL header.
                         IconButton(onClick = {
                             if (month == 12) { month = 1; year += 1 } else month += 1
                         }) {
                             MonthDirectionArrow(
                                 pointsRight = false,
                                 contentDescription = stringResource(R.string.calendar_month_next),
+                            )
+                        }
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                text = PersianDigits.toPersian(JalaliDate.monthLabel(year, month)),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        IconButton(onClick = {
+                            if (month == 1) { month = 12; year -= 1 } else month -= 1
+                        }) {
+                            MonthDirectionArrow(
+                                pointsRight = true,
+                                contentDescription = stringResource(R.string.calendar_month_previous),
                             )
                         }
                     }
