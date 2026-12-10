@@ -7,6 +7,7 @@ import ir.hoboho.shooting.core.common.StringProvider
 import ir.hoboho.shooting.core.format.NumberFormatter
 import ir.hoboho.shooting.domain.finance.ExpenseDecisionStatus
 import ir.hoboho.shooting.domain.finance.ExpenseSubmissionCase
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionRequest
 import ir.hoboho.shooting.domain.finance.FinancialExpense
 import ir.hoboho.shooting.domain.finance.FinancialPosition
 import ir.hoboho.shooting.domain.finance.PettyCashReceipt
@@ -114,6 +115,34 @@ class FinancialViewModel @Inject constructor(
         val approvedAmount = if (approvedAmountText.isBlank()) null else parseAmount(approvedAmountText)
         repository.decideExpense(caseId, expenseId, decision, approvedAmount)
         if (decision == SubmissionDecision.APPROVED) "تأیید هزینه ثبت شد." else "رد هزینه ثبت شد."
+    }
+
+    fun decideExpenses(expenseIds: List<Long>, decision: SubmissionDecision) = runFinancialAction {
+        require(expenseIds.isNotEmpty()) { "حداقل یک فاکتور را انتخاب کنید." }
+        val uniqueIds = expenseIds.distinct()
+        val current = _state.value
+        val requests = uniqueIds.map { expenseId ->
+            val matchingCases = current.submissionCases.filter { submission ->
+                submission.status == ir.hoboho.shooting.domain.finance.SubmissionCaseStatus.OPEN &&
+                    expenseId in submission.expenseIds
+            }
+            require(matchingCases.size == 1) { "پرونده فعال فاکتور $expenseId پیدا نشد." }
+            val expense = current.expenses.firstOrNull { it.id == expenseId }
+            require(expense?.status == ExpenseDecisionStatus.SUBMITTED) {
+                "فاکتور $expenseId دیگر در انتظار تأیید نیست."
+            }
+            ExpenseDecisionRequest(
+                caseId = matchingCases.single().id,
+                expenseId = expenseId,
+                decision = decision,
+            )
+        }
+        repository.decideExpenses(requests)
+        if (decision == SubmissionDecision.APPROVED) {
+            "تعداد ${uniqueIds.size} فاکتور با موفقیت تأیید شد."
+        } else {
+            "تعداد ${uniqueIds.size} فاکتور رد شد."
+        }
     }
 
     fun consumeMessage() = _state.update { it.copy(message = null, actionSucceeded = false) }
