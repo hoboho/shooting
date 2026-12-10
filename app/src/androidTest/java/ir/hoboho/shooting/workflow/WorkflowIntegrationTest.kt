@@ -39,6 +39,7 @@ import ir.hoboho.shooting.domain.model.Project
 import ir.hoboho.shooting.domain.model.ShootingOperation
 import ir.hoboho.shooting.domain.model.Workday
 import ir.hoboho.shooting.domain.finance.FinancialExpense
+import ir.hoboho.shooting.domain.finance.ExpenseDecisionRequest
 import ir.hoboho.shooting.domain.finance.PettyCashReceipt
 import ir.hoboho.shooting.domain.finance.SubmissionDecision
 import ir.hoboho.shooting.domain.report.ExpenseReportRow
@@ -304,6 +305,45 @@ class WorkflowIntegrationTest {
         render(ReportSpecBuilder.expenses(rows, range, payments), "expenses-workflow.pdf")
         render(ReportSpecBuilder.expensesExecutiveSummary(rows, payments, range), "financial-summary-workflow.pdf")
         Unit
+    }
+
+    @Test
+    fun batchCompanyDecisionsAreAtomicAcrossSubmissionCases() = runBlocking {
+        val repository = financials()
+        val firstId = repository.saveExpense(FinancialExpense(0L, 20_710L, 900_000L, "فاکتور اول"))
+        val secondId = repository.saveExpense(FinancialExpense(0L, 20_711L, 700_000L, "فاکتور دوم"))
+        val thirdId = repository.saveExpense(FinancialExpense(0L, 20_712L, 500_000L, "فاکتور سوم"))
+        val firstCase = repository.submitExpenses(listOf(firstId, secondId))
+        val secondCase = repository.submitExpenses(listOf(thirdId))
+
+        // A stale/invalid row must roll back the whole batch, including the valid first decision.
+        val failedBatch = runCatching {
+            repository.decideExpenses(
+                listOf(
+                    ExpenseDecisionRequest(firstCase, firstId, SubmissionDecision.APPROVED),
+                    ExpenseDecisionRequest(999_999L, secondId, SubmissionDecision.REJECTED),
+                ),
+            )
+        }
+        assertThat(failedBatch.isFailure).isTrue()
+        assertThat(repository.observeExpenses().first().map { it.status.name })
+            .containsExactly("SUBMITTED", "SUBMITTED", "SUBMITTED")
+
+        repository.decideExpenses(
+            listOf(
+                ExpenseDecisionRequest(firstCase, firstId, SubmissionDecision.APPROVED, 600_000L),
+                ExpenseDecisionRequest(firstCase, secondId, SubmissionDecision.REJECTED),
+                ExpenseDecisionRequest(secondCase, thirdId, SubmissionDecision.APPROVED),
+            ),
+        )
+
+        val finalExpenses = repository.observeExpenses().first().associateBy { it.id }
+        assertThat(finalExpenses[firstId]!!.amountToman).isEqualTo(600_000L)
+        assertThat(finalExpenses[firstId]!!.status.name).isEqualTo("APPROVED")
+        assertThat(finalExpenses[secondId]!!.status.name).isEqualTo("REJECTED")
+        assertThat(finalExpenses[thirdId]!!.status.name).isEqualTo("APPROVED")
+        assertThat(repository.observeSubmissionCases().first().map { it.status.name })
+            .containsExactly("CLOSED", "CLOSED")
     }
 
     @Test
