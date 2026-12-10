@@ -16,8 +16,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -103,7 +103,7 @@ fun JalaliDatePickerDialog(
                     IconButton(onClick = {
                         if (month == 1) { month = 12; year -= 1 } else month -= 1
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        Icon(Icons.Filled.KeyboardArrowLeft,
                             contentDescription = stringResource(R.string.calendar_month_previous))
                     }
                     Text(
@@ -113,7 +113,7 @@ fun JalaliDatePickerDialog(
                     IconButton(onClick = {
                         if (month == 12) { month = 1; year += 1 } else month += 1
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        Icon(Icons.Filled.KeyboardArrowRight,
                             contentDescription = stringResource(R.string.calendar_month_next))
                     }
                 }
