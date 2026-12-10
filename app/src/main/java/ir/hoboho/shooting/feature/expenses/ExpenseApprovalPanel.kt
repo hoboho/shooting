@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
 import ir.hoboho.shooting.core.format.PersianDigits
@@ -142,10 +144,10 @@ fun ExpenseApprovalPanel(
                     }
                     OutlinedButton(
                         onClick = { selectedIds = emptySet() },
-                        modifier = Modifier.weight(1f).height(44.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                         contentPadding = ButtonDefaults.ContentPadding,
                     ) {
-                        Text("پاک‌کردن انتخاب", textAlign = TextAlign.Center, maxLines = 1)
+                        Text("لغو انتخاب", textAlign = TextAlign.Center, maxLines = 1)
                     }
                 }
 
@@ -200,7 +202,7 @@ fun ExpenseApprovalPanel(
                             onClick = {
                                 viewModel.decideExpenses(selectedIds.toList(), SubmissionDecision.REJECTED)
                             },
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             Text(
@@ -301,7 +303,7 @@ fun ExpenseApprovalPanel(
                                     SubmissionDecision.REJECTED,
                                 )
                             },
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             Text(
@@ -319,7 +321,7 @@ fun ExpenseApprovalPanel(
                                     SubmissionDecision.APPROVED,
                                 )
                             },
-                            modifier = Modifier.weight(1f).height(52.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
                             contentPadding = ButtonDefaults.ContentPadding,
                         ) {
                             Text("تأیید کامل", textAlign = TextAlign.Center, maxLines = 1)
@@ -328,7 +330,7 @@ fun ExpenseApprovalPanel(
                     OutlinedButton(
                         enabled = !state.saving,
                         onClick = { onReview(current.caseId, current.expense) },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
                         Text("تأیید با مبلغ دلخواه", textAlign = TextAlign.Center, maxLines = 1)
                     }
@@ -338,11 +340,11 @@ fun ExpenseApprovalPanel(
                     ) {
                         OutlinedButton(
                             onClick = { swipeIndex = if (swipeIndex == 0) pending.lastIndex else swipeIndex - 1 },
-                            modifier = Modifier.weight(1f).height(44.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
                         ) { Text("قبلی", textAlign = TextAlign.Center, maxLines = 1) }
                         OutlinedButton(
                             onClick = { swipeIndex = (swipeIndex + 1) % pending.size },
-                            modifier = Modifier.weight(1f).height(44.dp),
+                            modifier = Modifier.weight(1f).height(48.dp),
                         ) { Text("بعدی", textAlign = TextAlign.Center, maxLines = 1) }
                     }
                     FilledTonalButton(
@@ -353,7 +355,7 @@ fun ExpenseApprovalPanel(
                                 SubmissionDecision.APPROVED,
                             )
                         },
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
                         Text("تأیید همه فاکتورهای باقی‌مانده", textAlign = TextAlign.Center, maxLines = 1)
                     }
@@ -402,6 +404,6 @@ private fun ApprovalChecklistRow(
                 style = MaterialTheme.typography.labelMedium,
             )
         }
-        TextButton(onClick = onReview) { Text("بررسی") }
+        OutlinedButton(onClick = onReview, modifier = Modifier.height(40.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)) { Text("جزئیات", maxLines = 1) }
     }
 }
