@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.consume
 import androidx.compose.ui.unit.dp
 import ir.hoboho.shooting.core.format.DateFormatter
 import ir.hoboho.shooting.core.format.NumberFormatter
@@ -200,6 +199,7 @@ fun ExpenseApprovalPanel(
                             .pointerInput(current.expense.id, state.saving) {
                                 var dragDistance = 0f
                                 detectHorizontalDragGestures(
+                                    onDragStart = { dragDistance = 0f },
                                     onHorizontalDrag = { change, dragAmount ->
                                         dragDistance += dragAmount
                                         change.consume()
