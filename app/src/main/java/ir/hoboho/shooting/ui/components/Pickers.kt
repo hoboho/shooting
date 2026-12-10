@@ -107,10 +107,11 @@ fun JalaliDatePickerDialog(
                 // always on the left (left-pointing chevron), and previous-month
                 // is always on the right (right-pointing chevron), independent
                 // of inherited RTL mirroring behavior.
-                // Physical placement and chevron direction are explicit to avoid RTL auto-mirroring.
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                ) {
+                // LTR parent makes Start/End physical left/right; the month label is RTL.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
                     // Previous month: right side, arrow points left.
                     IconButton(
                         onClick = {
@@ -142,6 +143,7 @@ fun JalaliDatePickerDialog(
                             contentDescription = stringResource(R.string.calendar_month_next),
                         )
                     }
+                }
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(modifier = Modifier.fillMaxWidth()) {
