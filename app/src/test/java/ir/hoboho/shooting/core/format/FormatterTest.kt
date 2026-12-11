@@ -15,6 +15,8 @@ class FormatterTest {
         assertEquals("1405/08/11", PersianDigits.toLatin("۱۴۰۵/۰۸/۱۱"))
         assertEquals("1405", PersianDigits.toLatin("١٤٠٥")) // Arabic-Indic digits
         assertEquals("۱٬۵۰۰", PersianDigits.toPersianGrouped("۱۵۰۰"))
+        assertEquals("۱٬۲۳۴٬۵۶۷", PersianDigits.toPersianGrouped("1234567"))
+        assertEquals("۱٬۲۳۴٬۵۶۷", PersianDigits.toPersianGrouped("۱٬۲۳۴٬۵۶۷"))
         assertEquals("1,500", PersianDigits.toLatin("۱٬۵۰۰"))
     }
 
@@ -24,6 +26,7 @@ class FormatterTest {
         assertEquals("1250", PersianDigits.normalizeNumberInput("1,250"))
         assertEquals(1500, NumberFormatter.parseNonNegativeInt("۱٬۵۰۰"))
         assertEquals(1500L, NumberFormatter.parseToman("1,500"))
+        assertEquals(1234567L, NumberFormatter.parseToman("۱٬۲۳۴٬۵۶۷"))
         assertNull(NumberFormatter.parseToman("-5"))
         assertNull(NumberFormatter.parseNonNegativeInt(""))
     }

@@ -50,6 +50,7 @@ import ir.hoboho.shooting.domain.finance.FinancialExpense
 import ir.hoboho.shooting.domain.finance.SubmissionCaseStatus
 import ir.hoboho.shooting.domain.finance.SubmissionDecision
 import ir.hoboho.shooting.ui.components.ShootingButton
+import ir.hoboho.shooting.ui.components.ShootingNumberField
 import ir.hoboho.shooting.ui.components.SectionCard
 import ir.hoboho.shooting.ui.components.StatRow
 import ir.hoboho.shooting.ui.components.JalaliDatePickerDialog
@@ -115,12 +116,11 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
                     TextButton(onClick = { datePickerFor = current.kind }) {
                         Text("تاریخ: ${DateFormatter.format(current.dateEpochDay)}")
                     }
-                    OutlinedTextField(
+                    ShootingNumberField(
                         value = current.amount,
                         onValueChange = { form = current.copy(amount = it) },
-                        label = { Text("مبلغ") },
-                        suffix = { Text(currency.label) },
-                        singleLine = true,
+                        label = "مبلغ",
+                        suffix = currency.label,
                     )
                     if (current.kind == FinancialFormKind.EXPENSE) {
                         OutlinedTextField(
@@ -208,12 +208,11 @@ fun FinancialScreen(viewModel: FinancialViewModel = hiltViewModel()) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("برای تأیید جزئی، مبلغ تأییدشده را وارد کنید. برای تأیید کامل، مبلغ فعلی را نگه دارید.")
-                    OutlinedTextField(
+                    ShootingNumberField(
                         value = current.amount,
                         onValueChange = { decisionDraft = current.copy(amount = it) },
-                        label = { Text("مبلغ تأییدشده") },
-                        suffix = { Text(currency.label) },
-                        singleLine = true,
+                        label = "مبلغ تأییدشده",
+                        suffix = currency.label,
                     )
                 }
             },
