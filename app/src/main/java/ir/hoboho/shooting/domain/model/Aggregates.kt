@@ -6,6 +6,8 @@ import ir.hoboho.shooting.core.date.DateRange
 data class DailyLengthRow(
     val dateEpochDay: Long,
     val totalLengthMeters: Int,
+    /** All non-empty workday notes for this date, prefixed with their work area. */
+    val notesDescription: String = "",
 )
 
 /** One row of the project breakdown of a period report. */

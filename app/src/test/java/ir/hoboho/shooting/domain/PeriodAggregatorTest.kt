@@ -72,6 +72,21 @@ class PeriodAggregatorTest {
     }
 
     @Test
+    fun dailyBreakdown_preservesEveryNoteAndPrefixesItsWorkArea() {
+        val days = listOf(
+            workday(1L, 10L, "الف", 20_001L, 300).copy(workArea = "محدوده معلم", notes = "یادداشت معلم"),
+            workday(2L, 20L, "ب", 20_001L, 380).copy(workArea = "محدوده رازی", notes = "یادداشت رازی"),
+            workday(3L, 10L, "الف", 20_002L, 100).copy(workArea = "محدوده آزادی", notes = "   "),
+        )
+
+        val rows = PeriodAggregator.dailyBreakdown(days)
+        val sameDay = rows.single { it.dateEpochDay == 20_001L }
+        assertEquals(680, sameDay.totalLengthMeters)
+        assertEquals("محدوده معلم: «یادداشت معلم»\nمحدوده رازی: «یادداشت رازی»", sameDay.notesDescription)
+        assertEquals("", rows.single { it.dateEpochDay == 20_002L }.notesDescription)
+    }
+
+    @Test
     fun cableBreakdown_groupsByStandardCoreCounts() {
         val cables = ReferenceData.DEFAULT_CABLE_CORES.mapIndexed { i, core ->
             CableType(id = i + 1L, coreCount = core, label = ReferenceData.cableLabel(core))

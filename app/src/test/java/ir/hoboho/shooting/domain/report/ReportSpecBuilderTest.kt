@@ -124,6 +124,7 @@ class ReportSpecBuilderTest {
         val workdays = listOf(
             Workday(
                 projectId = 1L, projectName = "الف", dateEpochDay = 20_759L,
+                workArea = "محدوده معلم", notes = "یادداشت روزانه",
                 operations = listOf(operation(cableId = 3L, length = 520)),
                 totalLengthMeters = 520,
             ),
@@ -141,15 +142,24 @@ class ReportSpecBuilderTest {
         assertEquals(ReportText.TITLE_PERIOD, spec.title)
         val tables = spec.blocks.filterIsInstance<PdfBlock.Table>()
         assertEquals(3, tables.size) // daily + project + cable breakdown
+        val dailyTable = tables.single { it.caption == ReportText.DAILY_BREAKDOWN }
+        assertEquals(listOf(ReportText.DATE, ReportText.LENGTH, ReportText.DAILY_NOTES), dailyTable.header)
+        assertEquals(64f, dailyTable.columns[0].minWidthPt)
+        assertEquals(56f, dailyTable.columns[1].minWidthPt)
+        assertEquals(3.0f, dailyTable.columns[2].weight)
+        assertEquals(3, dailyTable.rows.single().size)
+        assertEquals("محدوده معلم: «یادداشت روزانه»", dailyTable.rows.single()[2])
         assertTrue(tables.any { it.caption == ReportText.CABLE_BREAKDOWN && it.rows.single()[3] == "۵۲۰" })
         val kvLabels = spec.blocks.filterIsInstance<PdfBlock.KeyValueList>().flatMap { it.entries }
         assertTrue(kvLabels.any { it.first == ReportText.PERIOD_TOTAL && it.second.contains("۵۲۰") })
-        assertTrue(kvLabels.any { it.first == ReportText.TOTAL_OUTSTANDING && it.second.contains("۱٬۰۰۰٬۰۰۰") })
-
-        val rialSpec = ReportSpecBuilder.period(report, currencyUnit = CurrencyUnit.RIAL)
-        val rialExpense = rialSpec.blocks.filterIsInstance<PdfBlock.KeyValueList>()
-            .flatMap { it.entries }.single { it.first == ReportText.TOTAL_EXPENSES }
-        assertEquals("۱۰٬۰۰۰٬۰۰۰ ریال", rialExpense.second)
+        assertTrue(kvLabels.none { it.first in setOf(
+            ReportText.TOTAL_EXPENSES,
+            ReportText.TOTAL_RECEIVED,
+            ReportText.TOTAL_OUTSTANDING,
+        ) })
+        assertTrue(spec.blocks.none { block ->
+            block is PdfBlock.Paragraph && block.text == ReportText.EXPENSE_SUMMARY
+        })
     }
 
     @Test

@@ -41,8 +41,8 @@ data class ExpenseReportRow(
  */
 object ReportSpecBuilder {
 
-    private fun operatorHeader(name: String) = listOf("اپراتور: ${name.ifBlank { "ثبت نشده" }}")
-    private fun preparerHeader(name: String) = listOf("مسئول تهیه گزارش: ${name.ifBlank { "ثبت نشده" }}")
+    private fun operatorHeader(name: String) = listOf("اپراتور: ${name.ifBlank { "" }}")
+    private fun preparerHeader(name: String) = listOf("مسئول تهیه گزارش: ${name.ifBlank { "" }}")
 
     private fun persianInt(value: Int) = NumberFormatter.formatInteger(value)
     private fun meters(value: Int) = NumberFormatter.formatMeters(value)
@@ -188,7 +188,11 @@ object ReportSpecBuilder {
         currencyUnit: CurrencyUnit = CurrencyUnit.TOMAN,
     ): PdfDocumentSpec {
         val dailyRows = report.dailyBreakdown.map { row ->
-            listOf(DateFormatter.format(row.dateEpochDay), NumberFormatter.formatMetersValue(row.totalLengthMeters))
+            listOf(
+                DateFormatter.format(row.dateEpochDay),
+                NumberFormatter.formatMetersValue(row.totalLengthMeters),
+                row.notesDescription,
+            )
         }
         val projectRows = report.projectBreakdown.map { row ->
             listOf(row.projectName, NumberFormatter.formatMetersValue(row.totalLengthMeters))
@@ -211,11 +215,15 @@ object ReportSpecBuilder {
                 )
                 add(
                     PdfBlock.Table(
-                        columns = listOf(PdfColumn(ReportText.DATE, 1f), PdfColumn(ReportText.LENGTH, 1f)),
-                        header = listOf(ReportText.DATE, ReportText.LENGTH),
-                        rows = nonEmptyRows(dailyRows, 2),
+                        columns = listOf(
+                            PdfColumn(ReportText.DATE, 1.15f, minWidthPt = 64f),
+                            PdfColumn(ReportText.LENGTH, 0.85f, minWidthPt = 56f),
+                            PdfColumn(ReportText.DAILY_NOTES, 3.0f),
+                        ),
+                        header = listOf(ReportText.DATE, ReportText.LENGTH, ReportText.DAILY_NOTES),
+                        rows = nonEmptyRows(dailyRows, 3),
                         caption = ReportText.DAILY_BREAKDOWN,
-                        aligns = listOf(PdfAlign.START, PdfAlign.CENTER),
+                        aligns = listOf(PdfAlign.START, PdfAlign.CENTER, PdfAlign.START),
                     ),
                 )
                 add(
@@ -228,19 +236,6 @@ object ReportSpecBuilder {
                     ),
                 )
                 add(cableTable(cableRows))
-                add(PdfBlock.Paragraph(ReportText.EXPENSE_SUMMARY, style = PdfTextStyle.SectionHeader))
-                // Money is a separate block, never combined with length values.
-                add(
-                    PdfBlock.KeyValueList(
-                        nonEmptyInfoRows(buildList {
-                            add(ReportText.TOTAL_EXPENSES to money(report.totalExpensesToman, currencyUnit))
-                            if (report.includesCompanyReceipts) {
-                                add(ReportText.TOTAL_RECEIVED to money(report.receivedToman, currencyUnit))
-                                add(ReportText.TOTAL_OUTSTANDING to money(report.outstandingToman, currencyUnit))
-                            }
-                        }),
-                    ),
-                )
             },
         )
     }

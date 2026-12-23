@@ -28,7 +28,22 @@ object PeriodAggregator {
     fun dailyBreakdown(workdays: List<Workday>): List<DailyLengthRow> =
         workdays.groupBy { it.dateEpochDay }
             .map { (day, rows) ->
-                DailyLengthRow(day, ShootingCalculator.sumLengths(rows.map { it.totalLengthMeters }))
+                val notesDescription = rows.mapNotNull { workday ->
+                    workday.notes.trim().takeIf { it.isNotEmpty() }?.let { note ->
+                        val area = workday.workArea.trim()
+                        if (area.isNotEmpty()) {
+                            val areaLabel = if (area.startsWith("محدوده ")) area else "محدوده $area"
+                            "$areaLabel: «$note»"
+                        } else {
+                            "«$note»"
+                        }
+                    }
+                }.joinToString("\n")
+                DailyLengthRow(
+                    day,
+                    ShootingCalculator.sumLengths(rows.map { it.totalLengthMeters }),
+                    notesDescription,
+                )
             }
             .sortedBy { it.dateEpochDay }
 
