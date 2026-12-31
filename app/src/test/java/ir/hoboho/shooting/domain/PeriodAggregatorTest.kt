@@ -83,7 +83,7 @@ class PeriodAggregatorTest {
         val sameDay = rows.single { it.dateEpochDay == 20_001L }
         assertEquals(680, sameDay.totalLengthMeters)
         assertEquals("محدوده معلم: «یادداشت معلم»؛ رازی: «یادداشت رازی»", sameDay.notesDescription)
-        assertEquals("محدوده آزادی:", rows.single { it.dateEpochDay == 20_002L }.notesDescription)
+        assertEquals("محدوده آزادی", rows.single { it.dateEpochDay == 20_002L }.notesDescription)
     }
 
     @Test
