@@ -29,13 +29,18 @@ object PeriodAggregator {
         workdays.groupBy { it.dateEpochDay }
             .map { (day, rows) ->
                 val notesDescription = rows.mapNotNull { workday ->
-                    workday.notes.trim().takeIf { it.isNotEmpty() }?.let { note ->
-                        val area = workday.workArea.trim()
-                        if (area.isNotEmpty()) {
-                            val areaLabel = if (area.startsWith("محدوده ")) area else "محدوده $area"
-                            "$areaLabel: «$note»"
-                        } else {
-                            "«$note»"
+                    val area = workday.workArea.trim()
+                    val note = workday.notes.trim()
+                    if (area.isEmpty() && note.isEmpty()) {
+                        null
+                    } else {
+                        val areaLabel = area.takeIf { it.isNotEmpty() }?.let {
+                            if (it.startsWith("محدوده ")) it else "محدوده $it"
+                        }
+                        when {
+                            areaLabel != null && note.isNotEmpty() -> "$areaLabel: «$note»"
+                            areaLabel != null -> "$areaLabel:"
+                            else -> "«$note»"
                         }
                     }
                 }.joinToString("\n")

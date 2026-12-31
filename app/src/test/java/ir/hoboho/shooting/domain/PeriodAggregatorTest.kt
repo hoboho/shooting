@@ -83,7 +83,19 @@ class PeriodAggregatorTest {
         val sameDay = rows.single { it.dateEpochDay == 20_001L }
         assertEquals(680, sameDay.totalLengthMeters)
         assertEquals("محدوده معلم: «یادداشت معلم»\nمحدوده رازی: «یادداشت رازی»", sameDay.notesDescription)
-        assertEquals("", rows.single { it.dateEpochDay == 20_002L }.notesDescription)
+        assertEquals("محدوده آزادی:", rows.single { it.dateEpochDay == 20_002L }.notesDescription)
+    }
+
+    @Test
+    fun dailyBreakdown_showsEveryWorkAreaEvenWhenNotesAreBlank() {
+        val days = listOf(
+            workday(1L, 10L, "الف", 20_003L, 100).copy(workArea = "معلم"),
+            workday(2L, 10L, "الف", 20_003L, 200).copy(workArea = "رازی", notes = "یادداشت رازی"),
+            workday(3L, 10L, "الف", 20_003L, 50),
+        )
+
+        val row = PeriodAggregator.dailyBreakdown(days).single()
+        assertEquals("محدوده معلم:\nمحدوده رازی: «یادداشت رازی»", row.notesDescription)
     }
 
     @Test

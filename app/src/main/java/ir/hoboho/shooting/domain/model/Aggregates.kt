@@ -6,7 +6,7 @@ import ir.hoboho.shooting.core.date.DateRange
 data class DailyLengthRow(
     val dateEpochDay: Long,
     val totalLengthMeters: Int,
-    /** All non-empty workday notes for this date, prefixed with their work area. */
+    /** Work areas for this date, with each non-empty note appended to its area. */
     val notesDescription: String = "",
 )
 
