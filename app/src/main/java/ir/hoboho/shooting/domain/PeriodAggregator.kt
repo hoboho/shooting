@@ -28,22 +28,27 @@ object PeriodAggregator {
     fun dailyBreakdown(workdays: List<Workday>): List<DailyLengthRow> =
         workdays.groupBy { it.dateEpochDay }
             .map { (day, rows) ->
-                val notesDescription = rows.mapNotNull { workday ->
-                    val area = workday.workArea.trim()
+                val areaNotes = linkedMapOf<String, MutableList<String>>()
+                val notesWithoutArea = mutableListOf<String>()
+                rows.forEach { workday ->
+                    val area = workday.workArea.trim().removePrefix("محدوده ").trim()
                     val note = workday.notes.trim()
-                    if (area.isEmpty() && note.isEmpty()) {
-                        null
-                    } else {
-                        val areaLabel = area.takeIf { it.isNotEmpty() }?.let {
-                            if (it.startsWith("محدوده ")) it else "محدوده $it"
-                        }
-                        when {
-                            areaLabel != null && note.isNotEmpty() -> "$areaLabel: «$note»"
-                            areaLabel != null -> "$areaLabel:"
-                            else -> "«$note»"
-                        }
+                    if (area.isNotEmpty()) {
+                        val areaEntry = areaNotes.getOrPut(area) { mutableListOf() }
+                        if (note.isNotEmpty()) areaEntry += "«$note»"
+                    } else if (note.isNotEmpty()) {
+                        notesWithoutArea += "«$note»"
                     }
-                }.joinToString("\n")
+                }
+                val areaEntries = areaNotes.map { (area, notes) ->
+                    if (notes.isEmpty()) area else "$area: ${notes.joinToString("، ")}"
+                }
+                val descriptionEntries = areaEntries + notesWithoutArea
+                val notesDescription = if (descriptionEntries.isEmpty()) {
+                    ""
+                } else {
+                    "محدوده ${descriptionEntries.joinToString("؛ ")}"
+                }
                 DailyLengthRow(
                     day,
                     ShootingCalculator.sumLengths(rows.map { it.totalLengthMeters }),
